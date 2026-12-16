@@ -8,7 +8,7 @@
 
 [![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-thuần-F7DF1E?logo=javascript&logoColor=black)](#-công-nghệ)
-[![Database](https://img.shields.io/badge/CSDL-không_cần_(file_JSON)-0f9f8f)](#các-file-dữ-liệu)
+[![Database](https://img.shields.io/badge/CSDL-MySQL_%2F_MariaDB-00758F?logo=mysql&logoColor=white)](#database-mysql)
 [![i18n](https://img.shields.io/badge/Ngôn_ngữ-Việt_%7C_Anh-5b3fd9)](#-tính-năng)
 [![Theme](https://img.shields.io/badge/Giao_diện-Sáng_%7C_Tối-141a2e)](#-tính-năng)
 [![Project](https://img.shields.io/badge/Dự_án-Học_tập_%2F_phi_thương_mại-orange)](#%EF%B8%8F-tuyên-bố-miễn-trừ)
@@ -50,7 +50,7 @@ GoDrive mô phỏng trọn quy trình của một cửa hàng cho thuê xe nhỏ
 2. Admin xem đơn và **duyệt đơn, đồng thời chọn hình thức thanh toán**.
 3. Khi giao dịch được **xác nhận đã thu tiền**, số tiền mới được tính vào doanh thu, và tổng chi tiêu giúp khách lên **hạng thành viên**.
 
-Toàn bộ viết bằng **HTML, CSS, JavaScript thuần và PHP**, dữ liệu lưu trong file JSON, nên chạy được trên hosting PHP miễn phí (ví dụ InfinityFree) mà không cần cơ sở dữ liệu hay bước build.
+Toàn bộ viết bằng **HTML, CSS, JavaScript thuần và PHP 8**, dữ liệu lưu trong **MySQL/MariaDB** qua PDO. Không framework, không bundler, không bước build, nên chạy được trên mọi hosting Apache + PHP + MySQL (ví dụ InfinityFree).
 
 ---
 
@@ -282,9 +282,10 @@ Bấm **Tra cứu đơn**, nhập email đã dùng khi đặt. Kết quả hiệ
 ### Lần đầu (InfinityFree hoặc hosting Apache + PHP bất kỳ)
 
 1. Upload mã nguồn vào thư mục gốc (`htdocs`), **kể cả các file ẩn `.htaccess`**.
-2. Đảm bảo thư mục `data/` ghi được.
-3. Mở `https://ten-mien/data/admins.json`: **phải trả về 403 Forbidden**.
-4. Đăng nhập `/admin` và đổi mật khẩu mặc định.
+2. Tạo database MySQL trên hosting, import `database/schema.sql`, rồi sửa thông tin kết nối trong `api/_config.php` (hoặc đặt biến môi trường `GODRIVE_DB_*`).
+3. Đảm bảo thư mục `data/` ghi được (để tạo `.jwt_secret`).
+4. Mở `https://ten-mien/data/admins.json`: **phải trả về 403 Forbidden**.
+5. Đăng nhập `/admin` và đổi mật khẩu mặc định.
 
 ### Cập nhật web đang chạy
 
@@ -315,12 +316,16 @@ Script gắn số phiên bản mới vào `version.json` và các link `?v=` tro
 │   └── brand-logos.js    # Logo chính thức hãng xe (img/brands/), dùng chung
 ├── img/brands/           # File logo PNG dùng bởi brand-logos.js
 ├── api/
-│   ├── _helpers.php      # Lưu JSON, khóa file, token, kiểm tra dữ liệu, hạng khách, đồng bộ thanh toán
+│   ├── _helpers.php      # Token, kiểm tra dữ liệu, enum, hạng khách (nạp cả _db.php và _models.php)
+│   ├── _config.php       # Thông tin kết nối MySQL
+│   ├── _db.php           # Kết nối PDO, hàm truy vấn, transaction
+│   ├── _models.php       # Đổi dòng trong bảng thành JSON cho frontend
 │   ├── login.php         # Đăng nhập, mật khẩu, tài khoản admin
 │   ├── products.php      # Xe và quản lý đội xe
 │   ├── orders.php        # Đơn đặt xe, tra cứu, duyệt/hủy/bàn giao
 │   └── users.php         # Khách hàng, thanh toán, bảo trì
-├── data/                 # Dữ liệu JSON (chặn truy cập từ web)
+├── database/             # schema.sql + script nạp dữ liệu mẫu (chặn truy cập từ web)
+├── data/                 # Dữ liệu mẫu JSON + khóa ký token (chặn truy cập từ web)
 ├── docs/screenshots/     # Ảnh dùng trong README
 ├── build-deploy.ps1      # Tạo gói godrive-deploy.zip
 ├── version.json          # Phiên bản hiện tại (làm mới bộ nhớ đệm)
@@ -348,14 +353,8 @@ Script gắn số phiên bản mới vào `version.json` và các link `?v=` tro
 | `api/_models.php` | Đổi dòng trong bảng thành JSON cho frontend |
 | `data/.jwt_secret` | Khóa ký token, tự tạo khi chạy lần đầu, không đưa lên Git |
 
----|---|
-| `data/cars.json` | Danh sách xe (có thể có `image`, `color`) |
-| `data/bookings.json` | Đơn đặt xe (kèm `paymentMethod`, `approvedAt`) |
-| `data/payments.json` | Giao dịch (`method`, `status`, `amount`, `paidAt`, `approvedBy`…) |
-| `data/customers.json` | Khách hàng, tổng tiền thuê và hạng |
-| `data/maintenance.json` | Lịch bảo trì |
-| `data/admins.json` | Tài khoản admin (mật khẩu băm bcrypt) |
-| `data/.jwt_secret` | Khóa ký token, tự tạo khi chạy lần đầu, không đưa lên Git |
+> [!NOTE]
+> Các file `data/*.json` giờ chỉ là **dữ liệu mẫu để nạp vào MySQL** (`migrate_json.php` đọc chúng). Khi chạy thật, thư mục `data/` chỉ còn giữ `.jwt_secret`.
 
 ---
 
@@ -388,8 +387,9 @@ Mọi endpoint trả về JSON. Endpoint cần đăng nhập đọc header `Auth
 - **Mật khẩu** băm bằng bcrypt.
 - **Kiểm tra dữ liệu** ở mọi API ghi: chỉ nhận trường cho phép, giá trị liệt kê, ngày, số tiền, quy tắc họ tên và số điện thoại.
 - **Chống XSS:** mọi nội dung người dùng nhập đều được escape; link ảnh phải là `http(s)`; file CSV vô hiệu hóa công thức Excel.
-- **Ghi đồng thời:** các thao tác ghi chạy lần lượt sau khóa file (`data/.write.lock`).
-- **Bảo vệ dữ liệu:** thư mục `data/` và file ẩn bị chặn bởi `.htaccess` (hosting) và `router.php` (máy cá nhân).
+- **Chống SQL injection:** mọi giá trị đi qua prepared statement (`?`); chỉ tên cột lấy từ danh sách cố định trong PHP mới được nối vào câu SQL.
+- **Ghi đồng thời:** các thao tác nhiều bước (duyệt đơn, hủy đơn, xóa admin) chạy trong transaction kèm `SELECT … FOR UPDATE`, nên không thể đặt trùng lịch hay mất admin cuối cùng.
+- **Bảo vệ dữ liệu:** thư mục `data/`, `database/`, file ẩn và mã PHP ngoài `/api` bị chặn bởi `.htaccess` (hosting) và `router.php` (máy cá nhân). Lỗi SQL chỉ ghi vào log, trình duyệt nhận thông báo chung chung.
 - **Lưu ý quyền riêng tư:** tra cứu đơn chỉ cần email, nên ai biết email cũng xem được đơn của email đó. Cần thêm bước xác thực email nếu dùng ngoài mục đích demo.
 
 ---
@@ -415,7 +415,11 @@ Bấm 🔄 **Tải lại bản mới nhất** (thanh menu trang khách hoặc th
 php -r "echo password_hash('matkhaumoi', PASSWORD_BCRYPT);"
 ```
 
-Thay giá trị `passwordHash` của tài khoản trong `data/admins.json` bằng chuỗi vừa tạo.
+Rồi cập nhật vào database (thay `<hash>` bằng chuỗi vừa tạo):
+
+```sql
+UPDATE godrive.admins SET password_hash = '<hash>' WHERE username = 'admin';
+```
 </details>
 
 <details>
@@ -441,7 +445,7 @@ Chuyển kiểu truyền sang **Binary**, hoặc upload file zip qua File Manage
 - [ ] Biên bản nhận xe: số km, xăng, ảnh hư hỏng, phụ phí
 - [ ] Hóa đơn PDF, phân quyền admin, nhật ký thao tác
 - [ ] Ưu đãi theo hạng thành viên và mã khuyến mãi
-- [ ] Chuyển từ file JSON sang MySQL khi dữ liệu lớn
+- [x] ~~Chuyển từ file JSON sang MySQL~~ (đã xong, xem `database/schema.sql`)
 
 ---
 

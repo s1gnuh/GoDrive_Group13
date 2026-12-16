@@ -8,7 +8,7 @@
 
 [![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)](#-tech-stack)
-[![Database](https://img.shields.io/badge/Database-none_(JSON_files)-0f9f8f)](#data-files)
+[![Database](https://img.shields.io/badge/Database-MySQL_%2F_MariaDB-00758F?logo=mysql&logoColor=white)](#database-mysql)
 [![i18n](https://img.shields.io/badge/i18n-Vietnamese_%7C_English-5b3fd9)](#-features)
 [![Theme](https://img.shields.io/badge/Theme-Light_%7C_Dark-141a2e)](#-features)
 [![Project](https://img.shields.io/badge/Project-Learning_%2F_non--commercial-orange)](#%EF%B8%8F-disclaimer)
@@ -50,7 +50,7 @@ GoDrive simulates the complete workflow of a small car rental business:
 2. An admin reviews the booking and **approves it, choosing the payment method** at the same time.
 3. Once the payment is **confirmed as collected**, it counts toward revenue, and the customer's spending moves them up the **membership tiers**.
 
-Everything runs on **plain HTML, CSS, JavaScript and PHP**, with data stored in JSON files, so it works on free PHP hosting (e.g. InfinityFree) with no database or build step.
+Everything runs on **plain HTML, CSS, JavaScript and PHP 8**, with data in **MySQL/MariaDB** through PDO. No framework, no bundler, no build step, so it runs on any Apache + PHP + MySQL host (e.g. InfinityFree).
 
 ---
 
@@ -179,7 +179,7 @@ Thresholds live in `api/_helpers.php` (`CUSTOMER_TIERS`) and are mirrored in `js
 | Frontend | HTML5, CSS3 (custom properties, light/dark tokens), vanilla JavaScript (ES2020) |
 | Charts | [Chart.js 4](https://www.chartjs.org/) (admin only, via CDN) |
 | Backend | PHP 8 (no framework), JSON REST-style endpoints |
-| Storage | JSON files in `data/` with file locking |
+| Storage | MySQL / MariaDB through PDO (the original version used JSON files in `data/`) |
 | Auth | HMAC-signed tokens, bcrypt password hashes |
 | Hosting | Any Apache + PHP host (`.htaccess`), or `php -S` locally |
 
@@ -189,7 +189,8 @@ Thresholds live in `api/_helpers.php` (`CUSTOMER_TIERS`) and are mirrored in `js
 
 ### Requirements
 
-- **PHP 8.0+** (no extensions beyond the defaults; `mbstring` is not required)
+- **PHP 8.0+** with `pdo_mysql` enabled (on by default in XAMPP); `mbstring` is not required
+- **MySQL or MariaDB** (e.g. the one bundled with XAMPP)
 - A modern browser
 
 | OS | Install PHP |
@@ -200,10 +201,22 @@ Thresholds live in `api/_helpers.php` (`CUSTOMER_TIERS`) and are mirrored in `js
 
 ### Run locally
 
-```bash
-cd Car-Rental-App-GoDrive
-php -S localhost:8080 router.php
-```
+1. Start **MySQL** (XAMPP Control Panel → Start, or your own server).
+2. Create the database and tables — phpMyAdmin → **Import** → `database/schema.sql`, or:
+   ```bash
+   mysql -u root < database/schema.sql
+   ```
+3. Load the sample data from `data/*.json` into MySQL (CLI only, re-runnable):
+   ```bash
+   php database/migrate_json.php
+   ```
+4. Serve both sites and the API:
+   ```bash
+   cd Car-Rental-App-GoDrive
+   php -S localhost:8080 router.php
+   ```
+
+Connection details (host, user, password, database) live in `api/_config.php`. The defaults match a fresh XAMPP install: user `root`, no password, database `godrive`.
 
 | Page | URL |
 |---|---|
@@ -272,9 +285,10 @@ Click **Track booking**, enter the email you used, and you'll see each booking's
 ### First deployment (InfinityFree or any Apache + PHP host)
 
 1. Upload the project files to the web root (`htdocs`), **including the hidden `.htaccess` files**.
-2. Make sure `data/` is writable.
-3. Open `https://your-domain/data/admins.json`: it **must return 403 Forbidden**.
-4. Sign in at `/admin` and change the default password.
+2. Create a MySQL database on the host, import `database/schema.sql`, then update `api/_config.php` (or set the `GODRIVE_DB_*` environment variables).
+3. Make sure `data/` is writable (so `.jwt_secret` can be created).
+4. Open `https://your-domain/data/admins.json`: it **must return 403 Forbidden**.
+5. Sign in at `/admin` and change the default password.
 
 ### Updating the live site
 
@@ -305,12 +319,16 @@ The script stamps a new version into `version.json` and the HTML `?v=` links, th
 │   └── brand-logos.js    # Official brand logos (img/brands/), shared by both sites
 ├── img/brands/           # Brand logo PNGs used by brand-logos.js
 ├── api/
-│   ├── _helpers.php      # JSON storage, locking, tokens, validation, tiers, payment sync
+│   ├── _helpers.php      # Tokens, validation, enums, tiers (also requires _db.php and _models.php)
+│   ├── _config.php       # MySQL connection details
+│   ├── _db.php           # PDO connection, query helpers, transactions
+│   ├── _models.php       # Turns table rows into the JSON the frontend expects
 │   ├── login.php         # Sign-in, password, admin accounts
 │   ├── products.php      # Cars and fleet management
 │   ├── orders.php        # Bookings, lookup, approve/cancel/hand over
 │   └── users.php         # Customers, payments, maintenance
-├── data/                 # JSON data (blocked from web access)
+├── database/             # schema.sql + sample-data importer (blocked from web access)
+├── data/                 # Sample JSON data + token signing key (blocked from web access)
 ├── docs/screenshots/     # README images
 ├── build-deploy.ps1      # Builds godrive-deploy.zip
 ├── version.json          # Current version (cache busting)
@@ -318,17 +336,28 @@ The script stamps a new version into `version.json` and the HTML `?v=` links, th
 └── router.php            # Router for php -S (local only)
 ```
 
-### Data files
+### Database (MySQL)
 
-| File | Contents |
+| Table | Contents |
 |---|---|
-| `data/cars.json` | Cars (incl. optional `image` and `color`) |
-| `data/bookings.json` | Bookings (incl. `paymentMethod`, `approvedAt`) |
-| `data/payments.json` | Transactions (`method`, `status`, `amount`, `paidAt`, `approvedBy`, …) |
-| `data/customers.json` | Customers, total spent and tier |
-| `data/maintenance.json` | Maintenance schedule |
-| `data/admins.json` | Admin accounts (bcrypt hashes) |
+| `cars` | The fleet (`image` and `color` may be empty) |
+| `bookings` | Bookings, foreign key `car_id → cars.id` |
+| `payments` | Transactions, foreign key `booking_id → bookings.id`; customer and car names come from a JOIN |
+| `customers` | Customers and total spent; the tier is computed on read, never stored |
+| `maintenance` | Maintenance schedule, foreign key `car_id → cars.id` |
+| `admins` | Admin accounts (bcrypt hashes) |
+
+| File | Role |
+|---|---|
+| `database/schema.sql` | Creates the `godrive` database and its 6 tables |
+| `database/migrate_json.php` | Imports `data/*.json` into MySQL |
+| `api/_config.php` | MySQL connection details |
+| `api/_db.php` | PDO connection, query helpers, transactions |
+| `api/_models.php` | Turns table rows into the JSON the frontend expects |
 | `data/.jwt_secret` | Token signing key, generated on first run, never committed |
+
+> [!NOTE]
+> The `data/*.json` files are now only **sample data for the importer**. At runtime `data/` holds nothing but `.jwt_secret`.
 
 ---
 
@@ -361,8 +390,9 @@ All endpoints return JSON. Protected endpoints read `Authorization: Bearer <toke
 - **Passwords** are hashed with bcrypt.
 - **Input validation** on every write: whitelisted fields, enums, dates, amounts, name and phone rules.
 - **XSS protection:** all user content is escaped; image URLs must be `http(s)`; CSV exports neutralise spreadsheet formulas.
-- **Concurrency:** writes run one at a time behind a file lock (`data/.write.lock`).
-- **Data protection:** `data/` and dotfiles are blocked by `.htaccess` (hosting) and `router.php` (local).
+- **SQL injection:** every value goes through a prepared statement (`?`); only column names taken from fixed PHP arrays are ever concatenated into SQL.
+- **Concurrency:** multi-step operations (approve, cancel, delete admin) run inside a transaction with `SELECT … FOR UPDATE`, so double bookings and deleting the last admin are impossible.
+- **Data protection:** `data/`, `database/`, dotfiles and PHP outside `/api` are blocked by `.htaccess` (hosting) and `router.php` (local). SQL errors go to the server log only; the browser gets a generic message.
 - **Privacy note:** booking lookup uses the email only, so anyone who knows an email can see its bookings. Add email verification before using this beyond a demo.
 
 ---
@@ -388,7 +418,11 @@ Click 🔄 **Load latest version** (customer navbar or admin sidebar), or press 
 php -r "echo password_hash('newpassword', PASSWORD_BCRYPT);"
 ```
 
-Replace the account's `passwordHash` in `data/admins.json` with the output.
+Then store it in the database (replace `<hash>` with the output):
+
+```sql
+UPDATE godrive.admins SET password_hash = '<hash>' WHERE username = 'admin';
+```
 </details>
 
 <details>
@@ -414,7 +448,7 @@ Switch the transfer type to **Binary**, or upload the zip through the hosting Fi
 - [ ] Return inspection: mileage, fuel, damage photos, extra charges
 - [ ] PDF invoices, admin roles and an activity log
 - [ ] Tier-based discounts and promo codes
-- [ ] Migrate from JSON files to MySQL as data grows
+- [x] ~~Migrate from JSON files to MySQL~~ (done, see `database/schema.sql`)
 
 ---
 
