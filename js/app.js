@@ -266,7 +266,7 @@ const STR = {
     pay_refunded: ["Đã hoàn tiền", "Refunded"]
 };
 
-const PAY_METHOD_EN = { "Tiền mặt": "Cash", "Chuyển khoản": "Bank transfer", "Thẻ tín dụng": "Credit card", "Ví MoMo": "MoMo e-wallet", "COD": "Cash on delivery", "VNPay": "VNPay QR" };
+const PAY_METHOD_EN = { "Tiền mặt": "Cash", "Chuyển khoản": "Bank transfer", "Thẻ tín dụng": "Credit card", "Ví MoMo": "MoMo e-wallet", "ZaloPay": "ZaloPay", "COD": "Cash on delivery", "VNPay": "VNPay QR" };
 const payMethod = (m) => (lang === "en" && PAY_METHOD_EN[m]) || m;
 
 // Dịch thông báo lỗi trả về từ API (server luôn trả tiếng Việt)

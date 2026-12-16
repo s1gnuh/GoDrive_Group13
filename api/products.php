@@ -116,6 +116,7 @@ if ($method === "PATCH" && $action === "status") {
 if ($method === "DELETE") {
     require_auth();
     $id = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
+    car_find($id);   // không có xe này -> 404, giống PUT và PATCH
     // Khóa ngoại ON DELETE SET NULL: đơn đặt xe / lịch bảo dưỡng cũ của xe này vẫn còn, car_id thành NULL
     db_exec("DELETE FROM cars WHERE id = ?", [$id]);
     respond(["success" => true]);

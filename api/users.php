@@ -127,6 +127,8 @@ if ($action === "maintenance") {
     }
     if ($method === "DELETE") {
         $id = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
+        // Không có lịch này -> 404, giống PATCH và giống xóa xe (tránh báo thành công giả)
+        if (!db_one("SELECT id FROM maintenance WHERE id = ?", [$id])) fail("Không tìm thấy", 404);
         db_exec("DELETE FROM maintenance WHERE id = ?", [$id]);
         respond(["success" => true]);
     }
