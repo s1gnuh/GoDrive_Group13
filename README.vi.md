@@ -4,7 +4,7 @@
 
 ### Nền tảng thuê xe tự lái: trang khách hàng + trang quản trị
 
-**Đặt xe trong 30 giây · Không cần tài khoản · Giá minh bạch**
+**Đặt xe trong 30 giây · Có hạng thành viên · Giá minh bạch**
 
 [![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-thuần-F7DF1E?logo=javascript&logoColor=black)](#-công-nghệ)
@@ -46,7 +46,7 @@
 
 GoDrive mô phỏng trọn quy trình của một cửa hàng cho thuê xe nhỏ:
 
-1. Khách xem xe, chọn ngày và đặt xe **không cần tạo tài khoản**.
+1. Khách xem xe, chọn ngày và đặt xe sau khi **đăng nhập** (email + mật khẩu, không cần xác nhận mail), tự chọn **hình thức thanh toán**.
 2. Admin xem đơn và **duyệt đơn, đồng thời chọn hình thức thanh toán**.
 3. Khi giao dịch được **xác nhận đã thu tiền**, số tiền mới được tính vào doanh thu, và tổng chi tiêu giúp khách lên **hạng thành viên**.
 
@@ -113,8 +113,9 @@ Toàn bộ viết bằng **HTML, CSS, JavaScript thuần và PHP 8**, dữ liệ
 |---|---|
 | **Tìm xe** | Lọc theo dáng xe (Sedan / SUV / Hatchback), hãng và thành phố; sắp xếp theo giá hoặc độ nổi bật; dải hãng xe và thẻ thành phố để chọn nhanh |
 | **Hiển thị xe** | Ảnh thật hoặc hình minh họa SVG theo dáng xe và màu sơn; popup chi tiết có thông số, quyền lợi và xe tương tự |
-| **Đặt xe** | Không cần tài khoản; tổng tiền tự tính (giá/ngày × số ngày); họ tên chỉ chữ cái, số điện thoại 9–10 số; chặn đặt trùng lịch; tối đa 90 ngày |
-| **Tra cứu** | Chỉ cần email đã dùng khi đặt; xem trạng thái đơn, **tình trạng thanh toán**, **hạng thành viên** và tổng tiền đã thuê |
+| **Đặt xe** | Cần đăng nhập; khách tự chọn hình thức thanh toán (không phải tiền mặt thì hiện mã QR minh họa, không quét được); tổng tiền tự tính (giá/ngày × số ngày); họ tên chỉ chữ cái, số điện thoại 9–10 số; chặn đặt trùng lịch; tối đa 90 ngày |
+| **Địa chỉ giao xe** | Bắt buộc khi đặt xe; đặt thành công thì lưu vào tài khoản, lần sau điền sẵn, khách tự đổi trong **Đơn của tôi**. Mỗi đơn giữ địa chỉ riêng |
+| **Đơn của tôi** | Đăng nhập để xem đơn của chính mình: trạng thái đơn, **tình trạng thanh toán**, **hạng thành viên** và tổng tiền đã thuê |
 | **Trải nghiệm** | Việt ↔ Anh, sáng ↔ tối (lần đầu theo máy), tối ưu cho điện thoại, popup hướng dẫn, nút tải lại bản mới nhất |
 
 ### Trang quản trị (`/admin`)
@@ -244,9 +245,9 @@ Thông tin kết nối (host, user, mật khẩu, tên database) nằm trong `ap
 3. Chọn địa điểm, ngày nhận và trả xe (tối đa 90 ngày), kiểm tra **Tổng cộng** rồi bấm **Xác nhận đặt xe**.
 4. Ghi lại **mã đơn**. Đơn ở trạng thái **Chờ xác nhận** cho tới khi được duyệt.
 
-### Tra cứu đơn
+### Xem đơn của tôi
 
-Bấm **Tra cứu đơn**, nhập email đã dùng khi đặt. Kết quả hiện trạng thái từng đơn, tình trạng thanh toán (hình thức · đã/chưa thanh toán · đã hoàn tiền), hạng thành viên và tổng tiền đã thuê.
+Đăng nhập rồi bấm **Đơn của tôi**. Kết quả hiện trạng thái từng đơn, tình trạng thanh toán (hình thức · đã/chưa thanh toán · đã hoàn tiền), hạng thành viên và tổng tiền đã thuê.
 
 ---
 
@@ -322,7 +323,8 @@ Script gắn số phiên bản mới vào `version.json` và các link `?v=` tro
 │   ├── _models.php       # Đổi dòng trong bảng thành JSON cho frontend
 │   ├── login.php         # Đăng nhập, mật khẩu, tài khoản admin
 │   ├── products.php      # Xe và quản lý đội xe
-│   ├── orders.php        # Đơn đặt xe, tra cứu, duyệt/hủy/bàn giao
+│   ├── auth.php          # Khách đăng ký / đăng nhập
+│   ├── orders.php        # Đơn đặt xe, đơn của tôi, duyệt/hủy/bàn giao
 │   └── users.php         # Khách hàng, thanh toán, bảo trì
 ├── database/             # schema.sql + script nạp dữ liệu mẫu (chặn truy cập từ web)
 ├── data/                 # Dữ liệu mẫu JSON + khóa ký token (chặn truy cập từ web)
@@ -367,8 +369,12 @@ Mọi endpoint trả về JSON. Endpoint cần đăng nhập đọc header `Auth
 | `api/products.php` | GET | Danh sách xe | — |
 | `api/products.php` | POST · PUT · DELETE | Thêm, sửa, xóa xe | ✔ |
 | `api/products.php?action=status&id=` | PATCH | Đổi trạng thái xe | ✔ |
-| `api/orders.php` | POST | Khách đặt xe | — |
-| `api/orders.php?action=lookup&email=` | GET | Đơn, tình trạng thanh toán và hạng theo email | — |
+| `api/auth.php?action=register` · `login` | POST | Khách đăng ký / đăng nhập | — |
+| `api/auth.php?action=me` | GET | Thông tin khách đang đăng nhập | Khách |
+| `api/auth.php?action=address` | PATCH | Đổi địa chỉ giao xe đã lưu (rỗng = xóa) | Khách |
+| `api/orders.php` | POST | Khách đặt xe (bắt buộc `paymentMethod`, `deliveryAddress`) | Khách |
+| `api/orders.php?action=lookup` | GET | Đơn, tình trạng thanh toán và hạng của khách đang đăng nhập | Khách |
+| `api/users.php?action=reset-password&id=` | POST | Cấp mật khẩu tạm cho khách | ✔ |
 | `api/orders.php` | GET | Toàn bộ đơn | ✔ |
 | `api/orders.php?id=` | PATCH | Duyệt (`status`, `paymentMethod`, `paymentStatus`, `paymentNote`) hoặc hủy | ✔ |
 | `api/orders.php?action=mark-rented&id=` | PATCH | Bàn giao xe | ✔ |
@@ -390,7 +396,7 @@ Mọi endpoint trả về JSON. Endpoint cần đăng nhập đọc header `Auth
 - **Chống SQL injection:** mọi giá trị đi qua prepared statement (`?`); chỉ tên cột lấy từ danh sách cố định trong PHP mới được nối vào câu SQL.
 - **Ghi đồng thời:** các thao tác nhiều bước (duyệt đơn, hủy đơn, xóa admin) chạy trong transaction kèm `SELECT … FOR UPDATE`, nên không thể đặt trùng lịch hay mất admin cuối cùng.
 - **Bảo vệ dữ liệu:** thư mục `data/`, `database/`, file ẩn và mã PHP ngoài `/api` bị chặn bởi `.htaccess` (hosting) và `router.php` (máy cá nhân). Lỗi SQL chỉ ghi vào log, trình duyệt nhận thông báo chung chung.
-- **Lưu ý quyền riêng tư:** tra cứu đơn chỉ cần email, nên ai biết email cũng xem được đơn của email đó. Cần thêm bước xác thực email nếu dùng ngoài mục đích demo.
+- **Lưu ý quyền riêng tư:** khách chỉ xem được đơn của mình, nhưng đăng ký không xác nhận email. Người khác có thể đăng ký bằng email từng đặt xe trước khi có tài khoản và xem các đơn cũ đó. Cần thêm bước xác thực email nếu dùng ngoài mục đích demo.
 
 ---
 
@@ -438,7 +444,7 @@ Chuyển kiểu truyền sang **Binary**, hoặc upload file zip qua File Manage
 
 ## 🗺️ Định hướng phát triển
 
-- [ ] Mã xác thực qua email khi tra cứu đơn
+- [ ] Xác thực email khi đăng ký
 - [ ] Thanh toán online bản thử nghiệm (VNPay / MoMo) và đặt cọc
 - [ ] Gửi email khi đơn được duyệt
 - [ ] Lịch trống của từng xe và biểu đồ thời gian đội xe cho admin

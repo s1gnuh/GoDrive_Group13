@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GoDrive - Thuê xe tự lái dễ dàng</title>
-  <meta name="description" content="GoDrive - thuê xe tự lái nhanh chóng, giá minh bạch, không cần tài khoản. Có xe tại Hà Nội, TP. Hồ Chí Minh và Đà Nẵng." />
+  <meta name="description" content="GoDrive - thuê xe tự lái nhanh chóng, giá minh bạch, có hạng thành viên. Có xe tại Hà Nội, TP. Hồ Chí Minh và Đà Nẵng." />
   <meta name="theme-color" content="#5b3fd9" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%235b3fd9'/><text x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'>G</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <meta name="app-version" content="2026.10.10-1033" />
-  <link rel="stylesheet" href="/css/style.css?v=2026.10.10-1033" />
+  <meta name="app-version" content="2026.12.24-2229" />
+  <link rel="stylesheet" href="/css/style.css?v=2026.12.24-2229" />
   <script>
     // Áp dụng chế độ sáng/tối trước khi trang hiển thị để tránh nháy màu
     (function () {
@@ -20,6 +20,8 @@
       try { t = localStorage.getItem("godrive_theme"); } catch (e) { }
       if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", t);
+      // Trình duyệt chưa có View Transitions -> dùng cách chuyển màu dự phòng ở <body>
+      if (!document.startViewTransition) document.documentElement.classList.add("no-vt");
     })();
   </script>
 </head>
@@ -56,6 +58,11 @@
       <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
       <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
       <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></symbol>
+      <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+      <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M2 10l10-6 10 6Z"/></symbol>
+      <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+      <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
     </defs>
   </svg>
 
@@ -83,8 +90,11 @@
         <a href="#about" data-i18n="nav.about">Vì sao chọn chúng tôi</a>
         <a href="#faq" data-i18n="nav.faq">Hỏi đáp</a>
         <div class="nav-mobile-actions">
+          <button class="btn btn-primary full" id="mobileAuthBtn">
+            <svg class="i"><use href="#i-user" /></svg> <span id="mobileAuthLabel">Đăng nhập</span>
+          </button>
           <button class="btn btn-light full" data-open-lookup>
-            <svg class="i"><use href="#i-file" /></svg> <span data-i18n="nav.lookup">Tra cứu đơn</span>
+            <svg class="i"><use href="#i-file" /></svg> <span data-i18n="nav.lookup">Đơn của tôi</span>
           </button>
           <button class="btn btn-ghost full mobile-refresh" data-hard-refresh>
             <svg class="i"><use href="#i-refresh" /></svg> <span data-i18n="refresh.link">Tải lại bản mới nhất</span>
@@ -93,8 +103,8 @@
       </nav>
 
       <div class="nav-actions">
-        <button class="btn btn-ghost" id="lookupBtn" data-i18n-aria="nav.lookup" aria-label="Tra cứu đơn">
-          <svg class="i"><use href="#i-file" /></svg><span data-i18n="nav.lookup">Tra cứu đơn</span>
+        <button class="btn btn-ghost" id="lookupBtn" data-i18n-aria="nav.lookup" aria-label="Đơn của tôi">
+          <svg class="i"><use href="#i-file" /></svg><span data-i18n="nav.lookup">Đơn của tôi</span>
         </button>
         <button class="icon-btn" id="helpBtn" data-i18n-aria="help.open" aria-label="Hướng dẫn sử dụng">
           <svg class="i"><use href="#i-help" /></svg>
@@ -108,6 +118,9 @@
         <button class="icon-btn theme-toggle" id="themeToggle" data-i18n-aria="theme.toggle" aria-label="Đổi chế độ sáng/tối">
           <svg class="i icon-sun"><use href="#i-sun" /></svg>
           <svg class="i icon-moon"><use href="#i-moon" /></svg>
+        </button>
+        <button class="btn btn-outline nav-auth" id="authBtn" aria-label="Đăng nhập">
+          <svg class="i"><use href="#i-user" /></svg><span id="authBtnLabel">Đăng nhập</span>
         </button>
         <a href="#cars" class="btn btn-primary nav-cta" data-i18n="nav.book">Đặt xe ngay</a>
       </div>
@@ -130,7 +143,7 @@
       <div class="container hero-grid">
         <div class="hero-content">
           <span class="pill reveal">
-            <span class="pill-dot"></span> <span data-i18n="hero.pill">Đặt xe trong 30 giây · Không cần tài khoản</span>
+            <span class="pill-dot"></span> <span data-i18n="hero.pill">Đặt xe trong 30 giây · Theo dõi đơn mọi lúc</span>
           </span>
           <h1 class="reveal" style="--d:80ms" data-i18n-html="hero.title">Khám phá hành trình<br><span class="gradient-text">theo cách của bạn</span></h1>
           <p class="reveal" style="--d:160ms" data-i18n="hero.desc">Chọn chiếc xe phù hợp, xem trước tổng chi phí và đặt ngay. GoDrive xác nhận nhanh, giá minh bạch, không phí ẩn.</p>
@@ -273,8 +286,8 @@
           <li class="step reveal" style="--d:120ms">
             <span class="step-num">2</span>
             <div class="step-icon"><svg class="i"><use href="#i-user" /></svg></div>
-            <h3 data-i18n="how.s2">Điền thông tin liên hệ</h3>
-            <p data-i18n="how.s2d">Chỉ cần họ tên, số điện thoại và email. Tổng tiền được tính sẵn.</p>
+            <h3 data-i18n="how.s2">Đăng nhập & xác nhận</h3>
+            <p data-i18n="how.s2d">Đăng ký bằng email trong 30 giây, không cần xác nhận mail. Thông tin được điền sẵn, tổng tiền tính tự động.</p>
           </li>
           <li class="step reveal" style="--d:240ms">
             <span class="step-num">3</span>
@@ -294,9 +307,9 @@
         </div>
         <div class="feature-grid">
           <article class="feature-card reveal" style="--d:0ms">
-            <div class="feature-icon purple"><svg class="i"><use href="#i-zap" /></svg></div>
-            <h3 data-i18n="why.f1">Không cần tài khoản</h3>
-            <p data-i18n="why.f1d">Chỉ cần thông tin liên lạc. Đơn giản, nhanh chóng trong 30 giây.</p>
+            <div class="feature-icon purple"><svg class="i"><use href="#i-star" /></svg></div>
+            <h3 data-i18n="why.f1">Hạng thành viên</h3>
+            <p data-i18n="why.f1d">Thuê càng nhiều, hạng càng cao: Đồng, Bạc, Vàng, Bạch kim, Kim cương.</p>
           </article>
           <article class="feature-card reveal" style="--d:100ms">
             <div class="feature-icon orange"><svg class="i"><use href="#i-tag" /></svg></div>
@@ -327,7 +340,7 @@
         <div class="faq-list reveal" style="--d:120ms">
           <details class="faq-item" open>
             <summary data-i18n="faq.q1">Tôi có cần tạo tài khoản để đặt xe không?</summary>
-            <p data-i18n="faq.a1">Không. Bạn chỉ cần nhập họ tên, số điện thoại và email khi đặt xe.</p>
+            <p data-i18n="faq.a1">Có. Bạn đăng ký bằng email và mật khẩu, không cần xác nhận mail nên dùng được ngay. Nhờ đó đơn của bạn được lưu lại và bạn tích được hạng thành viên.</p>
           </details>
           <details class="faq-item">
             <summary data-i18n="faq.q2">Sau khi đặt, khi nào đơn được xác nhận?</summary>
@@ -335,7 +348,7 @@
           </details>
           <details class="faq-item">
             <summary data-i18n="faq.q3">Làm sao để xem lại đơn đã đặt?</summary>
-            <p data-i18n="faq.a3">Bấm "Tra cứu đơn" và nhập email (Gmail) đã dùng khi đặt xe.</p>
+            <p data-i18n="faq.a3">Đăng nhập rồi bấm tên bạn trên thanh menu để xem toàn bộ đơn, tình trạng thanh toán và hạng thành viên. Quên mật khẩu thì gọi hotline 0365 551 920 để được cấp lại.</p>
           </details>
           <details class="faq-item">
             <summary data-i18n="faq.q4">Giá thuê được tính như thế nào?</summary>
@@ -376,7 +389,7 @@
       </div>
       <div>
         <h4 data-i18n="footer.support">Hỗ trợ</h4>
-        <a href="#" id="footerLookupBtn" data-i18n="nav.lookup">Tra cứu đơn</a>
+        <a href="#" id="footerLookupBtn" data-i18n="nav.lookup">Đơn của tôi</a>
         <a href="#" id="footerHelpBtn" data-i18n="help.footer">Hướng dẫn sử dụng</a>
         <a href="#faq" data-i18n="faq.title">Câu hỏi thường gặp</a>
         <a href="#" data-hard-refresh data-i18n="refresh.link">Tải lại bản mới nhất</a>
@@ -430,32 +443,27 @@
     </div>
   </div>
 
-  <div class="modal hidden" id="lookupModal" role="dialog" aria-modal="true" aria-labelledby="lookupTitle">
-    <div class="modal-box">
-      <button class="modal-close" data-close="lookupModal" data-i18n-aria="close" aria-label="Đóng">
+  <div class="modal hidden" id="authModal" role="dialog" aria-modal="true" data-i18n-aria="auth.aria" aria-label="Đăng nhập hoặc đăng ký">
+    <div class="modal-box auth-modal">
+      <button class="modal-close" data-close="authModal" data-i18n-aria="close" aria-label="Đóng">
         <svg class="i"><use href="#i-x" /></svg>
       </button>
-      <div class="modal-logo">
-        <span class="modal-icon"><svg class="i"><use href="#i-file" /></svg></span>
-        <h2 id="lookupTitle" data-i18n="lookup.title">Tra cứu đơn đặt xe</h2>
-        <p data-i18n="lookup.desc">Nhập email (Gmail) đã dùng khi đặt xe</p>
-      </div>
-      <form id="lookupForm" novalidate>
-        <label class="field">
-          <span class="field-label">Email</span>
-          <input type="email" id="lookupEmail" placeholder="ten@gmail.com" required autocomplete="email" inputmode="email">
-        </label>
-        <button class="btn btn-primary full btn-large" type="submit" id="lookupSubmit">
-          <svg class="i"><use href="#i-search" /></svg> <span data-i18n="lookup.btn">Xem đơn của tôi</span>
-        </button>
-      </form>
-      <div id="lookupResults" class="lookup-results"></div>
+      <div id="authContent"></div>
     </div>
   </div>
 
-  <script src="/js/car-art.js?v=2026.10.10-1033"></script>
-  <script src="/js/brand-logos.js?v=2026.10.10-1033"></script>
-  <script src="/js/app.js?v=2026.10.10-1033"></script>
+  <div class="modal hidden" id="accountModal" role="dialog" aria-modal="true" data-i18n-aria="account.aria" aria-label="Tài khoản của tôi">
+    <div class="modal-box account-modal">
+      <button class="modal-close" data-close="accountModal" data-i18n-aria="close" aria-label="Đóng">
+        <svg class="i"><use href="#i-x" /></svg>
+      </button>
+      <div id="accountContent"></div>
+    </div>
+  </div>
+
+  <script src="/js/car-art.js?v=2026.12.24-2229"></script>
+  <script src="/js/brand-logos.js?v=2026.12.24-2229"></script>
+  <script src="/js/app.js?v=2026.12.24-2229"></script>
 </body>
 
 </html>

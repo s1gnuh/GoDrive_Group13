@@ -1,6 +1,8 @@
 # Tạo gói godrive-deploy.zip để upload lên hosting (InfinityFree...).
 # - Gắn số phiên bản mới vào version.json và các đường dẫn ?v= trong HTML để trình duyệt tải bản mới.
 # - KHÔNG chứa thư mục data/ để không ghi đè dữ liệu thật trên server.
+# - KHÔNG chứa api/_config.php và api/_secret.php: trên server hai file này giữ thông tin
+#   kết nối database thật, ghi đè là web mất kết nối. Lần đầu lên hosting phải tự tạo.
 #
 # Cách chạy (PowerShell, trong thư mục dự án):
 #   powershell -ExecutionPolicy Bypass -File .\build-deploy.ps1
@@ -28,6 +30,7 @@ foreach ($page in @("index.html", "admin.html", "disclaimer.html")) {
 }
 
 # 2. Nén các file cần upload (đường dẫn dùng dấu / cho server Linux)
+$skip = @("api/_config.php", "api/_secret.php")
 $items = @("index.html", "admin.html", "disclaimer.html", ".htaccess", "version.json", "api", "css", "js", "img")
 if ([System.IO.File]::Exists($Out)) { [System.IO.File]::Delete($Out) }
 $zip = [System.IO.Compression.ZipFile]::Open($Out, "Create")
@@ -37,7 +40,9 @@ try {
         if ((Get-Item -LiteralPath $full -Force).PSIsContainer) {
             Get-ChildItem -LiteralPath $full -Recurse -File -Force | ForEach-Object {
                 $rel = $_.FullName.Substring($root.Length + 1).Replace([string][char]92, "/")
-                [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, "Optimal")
+                if ($skip -notcontains $rel) {
+                    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, "Optimal")
+                }
             }
         } else {
             [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $full, $item, "Optimal")
@@ -51,4 +56,5 @@ $reader = [System.IO.Compression.ZipFile]::OpenRead($Out)
 $count = $reader.Entries.Count
 $reader.Dispose()
 Write-Host "Da tao $Out ($count file) - phien ban $version"
-Write-Host "Upload vao htdocs, Extract (Overwrite), roi bam 'Tai lai ban moi nhat' tren trang admin."
+Write-Host "Upload vao htdocs, Extract (Overwrite), KHONG xoa file cu truoc, roi xoa file zip khoi htdocs."
+Write-Host "Goi khong co api/_config.php va api/_secret.php: giu nguyen hai file do tren server."

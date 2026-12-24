@@ -3,6 +3,8 @@
 const LANG_KEY = "godrive_lang";
 const THEME_KEY = "godrive_theme";
 const CONTACT_KEY = "godrive_contact";
+const AUTH_TOKEN_KEY = "godrive_customer_token";
+const AUTH_USER_KEY = "godrive_customer";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -39,12 +41,14 @@ const EN_STATIC = {
     "nav.how": "How it works",
     "nav.about": "Why GoDrive",
     "nav.faq": "FAQ",
-    "nav.lookup": "Track booking",
+    "nav.lookup": "My bookings",
     "nav.book": "Book now",
     "nav.menu": "Open menu",
+    "auth.aria": "Sign in or sign up",
+    "account.aria": "My account",
     "lang.switch": "Chuyển sang tiếng Việt",
     "theme.toggle": "Toggle light/dark mode",
-    "hero.pill": "Book in 30 seconds · No account needed",
+    "hero.pill": "Book in 30 seconds · Track it anytime",
     "hero.title": "Explore every journey<br><span class=\"gradient-text\">your way</span>",
     "hero.desc": "Pick the right car, preview the total cost and book instantly. Fast confirmation, transparent pricing, no hidden fees.",
     "hero.cta": "Find a car",
@@ -80,14 +84,14 @@ const EN_STATIC = {
     "how.title": "Renting a car has never been <span class=\"gradient-text\">this easy</span>",
     "how.s1": "Choose a car & dates",
     "how.s1d": "Filter by type and location, and see the daily price right away.",
-    "how.s2": "Enter your contact info",
-    "how.s2d": "Just your name, phone number and email. The total is calculated for you.",
+    "how.s2": "Sign in & confirm",
+    "how.s2d": "Sign up with your email in 30 seconds, no email confirmation needed. Your details are pre-filled and the total is calculated for you.",
     "how.s3": "Get confirmed & hit the road",
     "how.s3d": "GoDrive contacts you to confirm. Track your booking status anytime.",
     "why.eyebrow": "Why GoDrive?",
     "why.title": "A <span class=\"gradient-text\">different</span> car rental experience",
-    "why.f1": "No account needed",
-    "why.f1d": "Only your contact details. Simple and done in 30 seconds.",
+    "why.f1": "Membership tiers",
+    "why.f1d": "The more you rent, the higher you climb: Bronze, Silver, Gold, Platinum, Diamond.",
     "why.f2": "Transparent pricing",
     "why.f2d": "No hidden fees. Know exactly what you pay before confirming.",
     "why.f3": "No double bookings",
@@ -98,11 +102,11 @@ const EN_STATIC = {
     "faq.title": "Frequently asked questions",
     "faq.desc": "Can't find an answer? Call <a href=\"tel:0365551920\">0365 551 920</a> for help.",
     "faq.q1": "Do I need an account to book a car?",
-    "faq.a1": "No. You only need to enter your name, phone number and email when booking.",
+    "faq.a1": "Yes. Sign up with an email and password - no email confirmation needed, so it works right away. Your bookings are saved and you earn membership tiers.",
     "faq.q2": "When will my booking be confirmed?",
     "faq.a2": "New bookings are \"Pending\". A GoDrive staff member will call the phone number you entered to confirm.",
     "faq.q3": "How can I view my booking?",
-    "faq.a3": "Click \"Track booking\" and enter the email (Gmail) you used when booking.",
+    "faq.a3": "Sign in and click your name in the menu to see every booking, its payment status and your membership tier. Forgot your password? Call 0365 551 920 to get a new one.",
     "faq.q4": "How is the price calculated?",
     "faq.a4": "Total = daily rate × number of rental days. The amount is shown clearly before you confirm.",
     "cta.eyebrow": "Ready to go?",
@@ -124,10 +128,7 @@ const EN_STATIC = {
     "backTop": "Back to top",
     "close": "Close",
     "booking.aria": "Book a car",
-    "lookup.title": "Track your booking",
-    "lookup.desc": "Enter the email (Gmail) you used when booking",
     "form.phone": "Phone number",
-    "lookup.btn": "View my bookings",
     "help.open": "How to use",
     "help.footer": "User guide",
     "refresh.link": "Load the latest version",
@@ -141,7 +142,7 @@ const EN_STATIC = {
 // Chuỗi dùng trong JS: [tiếng Việt, tiếng Anh]
 const STR = {
     pageTitle: ["GoDrive - Thuê xe tự lái dễ dàng", "GoDrive - Easy self-drive car rental"],
-    metaDesc: ["GoDrive - thuê xe tự lái nhanh chóng, giá minh bạch, không cần tài khoản. Có xe tại Hà Nội, TP. Hồ Chí Minh và Đà Nẵng.", "GoDrive - fast self-drive car rental with transparent pricing and no account required. Available in Hanoi, Ho Chi Minh City and Da Nang."],
+    metaDesc: ["GoDrive - thuê xe tự lái nhanh chóng, giá minh bạch, có hạng thành viên. Có xe tại Hà Nội, TP. Hồ Chí Minh và Đà Nẵng.", "GoDrive - fast self-drive car rental with transparent pricing and membership tiers. Available in Hanoi, Ho Chi Minh City and Da Nang."],
     loadingCars: ["Đang tải danh sách xe...", "Loading cars..."],
     loadFail: ["Không tải được danh sách xe. Vui lòng thử lại.", "Couldn't load cars. Please try again."],
     allBrands: ["Tất cả hãng", "All brands"],
@@ -190,7 +191,7 @@ const STR = {
     discSub: ["GoDrive là dự án học tập, vui lòng đọc kỹ các lưu ý sau", "GoDrive is a learning project, please read the notes below"],
     disc1: ["<b>Dự án học tập, phi thương mại.</b> Đây không phải doanh nghiệp và không cung cấp dịch vụ cho thuê xe thật.", "<b>Non-commercial learning project.</b> This is not a business and does not provide a real car rental service."],
     disc2: ["<b>Không nhận thanh toán.</b> Đơn đặt xe chỉ để thử nghiệm, không có giá trị và không có xe nào được giao.", "<b>No payments are accepted.</b> Bookings are for testing only, have no value and no car is delivered."],
-    disc3: ["<b>Không nhập thông tin cá nhân thật</b> (họ tên, số điện thoại, email). Dữ liệu demo có thể bị xóa bất cứ lúc nào.", "<b>Do not enter real personal information</b> (name, phone, email). Demo data may be deleted at any time."],
+    disc3: ["<b>Không nhập thông tin cá nhân thật</b> (họ tên, số điện thoại, email, địa chỉ). Dữ liệu demo có thể bị xóa bất cứ lúc nào.", "<b>Do not enter real personal information</b> (name, phone, email, address). Demo data may be deleted at any time."],
     disc4: ["Xe, giá, đánh giá và số liệu là <b>dữ liệu mẫu</b>. Tên các hãng xe chỉ dùng để minh họa.", "Cars, prices, ratings and figures are <b>sample data</b>. Car brand names are used for illustration only."],
     discAgree: ["Tôi hiểu đây là dự án học tập, không phải dịch vụ thật", "I understand this is a learning project, not a real service"],
     discOk: ["Đã hiểu, vào trang", "I understand, continue"],
@@ -206,12 +207,11 @@ const STR = {
     successDesc: ["Mã đơn của bạn là <strong>#{id}</strong>. GoDrive sẽ liên hệ qua số {phone} để xác nhận.", "Your booking code is <strong>#{id}</strong>. GoDrive will call {phone} to confirm."],
     car: ["Xe", "Car"],
     dates: ["Thời gian", "Dates"],
-    trackBooking: ["Tra cứu đơn", "Track booking"],
+    trackBooking: ["Đơn của tôi", "My bookings"],
     done: ["Xong", "Done"],
     bookedToast: ["Đặt xe thành công! Mã đơn #{id}", "Booking successful! Code #{id}"],
-    lookupNeedEmail: ["Vui lòng nhập email đã dùng khi đặt", "Please enter the email you used to book"],
-    lookupNone: ["Không tìm thấy đơn đặt xe nào khớp với thông tin này.", "No bookings match this information."],
     lookupFound: ["Tìm thấy {n} đơn", "Found {n} booking(s)"],
+    needLogin: ["Vui lòng đăng nhập để đặt xe", "Please sign in to book a car"],
     errorPrefix: ["Lỗi: ", "Error: "],
     pending: ["Chờ xác nhận", "Pending"],
     confirmed: ["Đã xác nhận", "Confirmed"],
@@ -223,15 +223,15 @@ const STR = {
     closeMenu: ["Đóng menu", "Close menu"],
     network: ["Không kết nối được máy chủ. Vui lòng thử lại.", "Couldn't reach the server. Please try again."],
     helpTitle: ["Hướng dẫn đặt xe", "How to book a car"],
-    helpSub: ["4 bước đơn giản, không cần tài khoản", "4 simple steps, no account needed"],
+    helpSub: ["4 bước đơn giản từ đăng ký đến nhận xe", "4 simple steps from sign-up to pick-up"],
     h1t: ["Tìm xe phù hợp", "Find the right car"],
     h1d: ["Chọn địa điểm và ngày thuê, sau đó lọc theo loại xe hoặc hãng xe.", "Choose a location and dates, then filter by car type or brand."],
     h2t: ["Đặt xe trong 30 giây", "Book in 30 seconds"],
-    h2d: ["Bấm \"Đặt xe\", nhập họ tên (chỉ chữ cái), số điện thoại (9–10 số) và email. Kiểm tra tổng tiền rồi xác nhận.", "Click \"Book\", enter your name (letters only), phone number (9–10 digits) and email. Check the total and confirm."],
+    h2d: ["Bấm \"Đặt xe\", đăng nhập hoặc đăng ký bằng email (không cần xác nhận mail). Họ tên và số điện thoại được điền sẵn, bạn chỉ cần kiểm tra tổng tiền rồi xác nhận.", "Click \"Book\", then sign in or sign up with your email (no email confirmation needed). Your name and phone are pre-filled - just check the total and confirm."],
     h3t: ["Chờ GoDrive xác nhận", "Wait for confirmation"],
     h3d: ["Nhân viên sẽ gọi điện xác nhận đơn. Bạn chưa phải thanh toán khi đặt.", "Our staff will call you to confirm. No payment is needed when booking."],
-    h4t: ["Tra cứu đơn bất cứ lúc nào", "Track your booking anytime"],
-    h4d: ["Bấm \"Tra cứu đơn\" và nhập email (Gmail) đã dùng khi đặt.", "Click \"Track booking\" and enter the email (Gmail) you used to book."],
+    h4t: ["Xem lại đơn bất cứ lúc nào", "Review your bookings anytime"],
+    h4d: ["Bấm tên bạn trên thanh menu để xem lại toàn bộ đơn, tình trạng thanh toán và hạng thành viên.", "Click your name in the menu to review every booking, its payment status and your membership tier."],
     tipLang: ["Nút 🌐 đổi ngôn ngữ Việt/Anh, nút ☀/🌙 đổi giao diện sáng/tối.", "Use 🌐 to switch Vietnamese/English and ☀/🌙 for light/dark mode."],
     tipRefresh: ["Trang hiển thị lạ sau khi website cập nhật?", "Page looks odd after a website update?"],
     tipHotline: ["Cần hỗ trợ? Gọi", "Need help? Call"],
@@ -252,7 +252,7 @@ const STR = {
     specGear: ["Hộp số", "Transmission"],
     specLocation: ["Nhận xe tại", "Pick-up at"],
     includedTitle: ["Quyền lợi khi thuê tại GoDrive", "What you get with GoDrive"],
-    inc1: ["Không cần tài khoản, đặt xe trong 30 giây", "No account needed, book in 30 seconds"],
+    inc1: ["Tích hạng thành viên theo tổng tiền đã thuê", "Earn membership tiers as you rent more"],
     inc2: ["Giá minh bạch, tổng tiền hiển thị trước khi xác nhận", "Transparent pricing, total shown before you confirm"],
     inc3: ["Hệ thống tự kiểm tra lịch, không lo trùng đơn", "Automatic schedule check, no double bookings"],
     inc4: ["Hỗ trợ 24/7 qua hotline 0365 551 920", "24/7 support via hotline 0365 551 920"],
@@ -261,13 +261,62 @@ const STR = {
     similar: ["Xe tương tự", "Similar cars"],
     payLabel: ["Thanh toán", "Payment"],
     payMethodTbd: ["GoDrive sẽ liên hệ", "To be arranged"],
+    payMethodTitle: ["Hình thức thanh toán *", "Payment method *"],
+    payMethodRequired: ["Vui lòng chọn hình thức thanh toán", "Please choose a payment method"],
+    payMethodHint: ["Bạn thanh toán theo hình thức này sau khi GoDrive xác nhận đơn.", "You pay with this method after GoDrive confirms your booking."],
+    addressLabel: ["Địa chỉ giao xe", "Delivery address"],
+    addressPh: ["Số nhà, đường, phường/xã, quận/huyện", "House number, street, ward, district"],
+    addressHint: ["Địa chỉ này sẽ được lưu vào tài khoản khi đặt xe thành công.", "This address is saved to your account once the booking succeeds."],
+    addressNone: ["Chưa có địa chỉ giao xe", "No delivery address yet"],
+    addressAdd: ["Thêm địa chỉ", "Add address"],
+    addressEdit: ["Đổi địa chỉ", "Change address"],
+    addressSave: ["Lưu", "Save"],
+    addressCancel: ["Hủy", "Cancel"],
+    addressSaved: ["Đã lưu địa chỉ giao xe", "Delivery address saved"],
+    addressRemoved: ["Đã xóa địa chỉ giao xe", "Delivery address removed"],
+    addressEditNote: ["Chỉ áp dụng cho lần đặt sau, đơn đã đặt giữ nguyên địa chỉ cũ. Để trống rồi lưu nếu muốn xóa.", "Applies to future bookings only; existing bookings keep their address. Leave it blank and save to remove it."],
+    errAddress: ["Vui lòng nhập địa chỉ giao xe", "Please enter the delivery address"],
+    errAddressShort: ["Hãy ghi cụ thể hơn: số nhà, đường, phường/xã", "Please be more specific: house number, street, ward"],
+    payQrTitle: ["Quét mã để thanh toán qua {method}", "Scan to pay with {method}"],
+    payQrAlt: ["Mã QR minh họa cho {method}, không quét được", "Illustrative QR code for {method}, not scannable"],
+    payQrNote: ["Mã QR minh họa cho dự án học tập, không có giá trị thanh toán. Vui lòng không chuyển tiền.", "Illustrative QR code for a learning project. It has no payment value - please do not send money."],
     pay_pending: ["Chưa thanh toán", "Not paid yet"],
     pay_paid: ["Đã thanh toán", "Paid"],
-    pay_refunded: ["Đã hoàn tiền", "Refunded"]
+    pay_refunded: ["Đã hoàn tiền", "Refunded"],
+    authLogin: ["Đăng nhập", "Sign in"],
+    authRegister: ["Đăng ký", "Sign up"],
+    authLoginTitle: ["Đăng nhập", "Welcome back"],
+    authLoginDesc: ["Nhập email và mật khẩu bạn đã đăng ký", "Enter the email and password you signed up with"],
+    authRegisterTitle: ["Tạo tài khoản", "Create an account"],
+    authRegisterDesc: ["Đăng ký bằng email để đặt xe nhanh hơn", "Sign up with your email to book faster"],
+    authPassword: ["Mật khẩu", "Password"],
+    authPasswordPh: ["Ít nhất 6 ký tự", "At least 6 characters"],
+    authNoVerify: ["Đăng ký xong là dùng được ngay, không cần xác nhận email.", "Your account works right away - no email confirmation needed."],
+    authLogout: ["Đăng xuất", "Sign out"],
+    authLoggedIn: ["Chào {name}, bạn đã đăng nhập!", "Welcome back, {name}!"],
+    authRegistered: ["Tạo tài khoản thành công. Chào {name}!", "Account created. Welcome, {name}!"],
+    authLoggedOut: ["Đã đăng xuất", "Signed out"],
+    errPassword: ["Mật khẩu ít nhất 6 ký tự", "Password must be at least 6 characters"],
+    accountHi: ["Chào {name}", "Hi {name}"],
+    accountLoading: ["Đang tải đơn của bạn...", "Loading your bookings..."],
+    accountNoBooking: ["Bạn chưa có đơn nào. Chọn một chiếc xe để bắt đầu!", "You have no bookings yet. Pick a car to get started!"],
+    accountBookNow: ["Đặt xe mới", "Book a car"],
+    bookingAsAccount: ["Đơn này sẽ được lưu vào tài khoản {email}", "This booking will be saved to {email}"],
+    authForgot: ["Quên mật khẩu?", "Forgot password?"],
+    authForgotHelp: ["Gọi hotline 0365 551 920, nhân viên GoDrive sẽ xác minh và cấp cho bạn mật khẩu mới ngay trong cuộc gọi.", "Call our hotline 0365 551 920 - GoDrive staff will verify your details and give you a new password during the call."]
 };
 
 const PAY_METHOD_EN = { "Tiền mặt": "Cash", "Chuyển khoản": "Bank transfer", "Thẻ tín dụng": "Credit card", "Ví MoMo": "MoMo e-wallet", "ZaloPay": "ZaloPay", "COD": "Cash on delivery", "VNPay": "VNPay QR" };
 const payMethod = (m) => (lang === "en" && PAY_METHOD_EN[m]) || m;
+// Hình thức thanh toán khách chọn khi đặt xe (khớp với PAYMENT_METHODS ở api/_helpers.php; COD là dữ liệu cũ, không cho chọn mới)
+const PAY_METHODS = [
+    ["Tiền mặt", "cash"],
+    ["Chuyển khoản", "bank"],
+    ["Thẻ tín dụng", "card"],
+    ["Ví MoMo", "smartphone"],
+    ["ZaloPay", "smartphone"],
+    ["VNPay", "qr"]
+];
 
 // Dịch thông báo lỗi trả về từ API (server luôn trả tiếng Việt)
 const SERVER_ERRORS_EN = {
@@ -283,7 +332,20 @@ const SERVER_ERRORS_EN = {
     "Không tìm thấy xe": "Car not found",
     "Xe không khả dụng": "This car is not available",
     "Xe đã có đơn trong khoảng thời gian này": "This car is already booked for these dates",
-    "Vui lòng nhập email đã dùng khi đặt": "Please enter the email you used to book",
+    "Vui lòng nhập địa chỉ giao xe": "Please enter the delivery address",
+    "Địa chỉ giao xe chưa đủ cụ thể": "The delivery address is not specific enough",
+    "Địa chỉ giao xe tối đa 255 ký tự": "The delivery address can have at most 255 characters",
+    "Chưa đăng nhập": "Please sign in first",
+    "Token không hợp lệ": "Your session has expired. Please sign in again",
+    "Không có quyền truy cập": "You don't have access to this",
+    "Tài khoản không tồn tại": "This account no longer exists",
+    "Thiếu thông tin đăng ký": "Missing sign-up information",
+    "Mật khẩu ít nhất 6 ký tự": "Password must be at least 6 characters",
+    "Email này đã được đăng ký": "This email is already registered",
+    "Thiếu email hoặc mật khẩu": "Missing email or password",
+    "Email hoặc mật khẩu không đúng": "Incorrect email or password",
+    "Vui lòng chọn hình thức thanh toán": "Please choose a payment method",
+    "Hình thức thanh toán không hợp lệ": "Please choose a valid payment method",
     "Không ghi được dữ liệu": "Couldn't save data. Please try again."
 };
 
@@ -348,7 +410,9 @@ function setLang(next) {
     if (!$("#bookingModal").classList.contains("hidden") && bookingCarId != null) {
         if ($("#bookingForm")) openBooking(bookingCarId, true);
     }
-    if ($("#lookupResults").innerHTML && lastLookup) renderLookup(lastLookup);
+    renderAuthUI();
+    if (!$("#authModal").classList.contains("hidden")) renderAuth(true);
+    if (!$("#accountModal").classList.contains("hidden")) renderAccount();
     if (!$("#helpModal").classList.contains("hidden")) renderHelp();
     if (!$("#carModal").classList.contains("hidden") && detailCarId != null) openCarDetail(detailCarId, true);
     if (!$("#disclaimerModal").classList.contains("hidden")) {
@@ -363,13 +427,22 @@ function currentTheme() {
     return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 }
 
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
 function setTheme(theme, persist = true) {
     const root = document.documentElement;
-    root.classList.add("theme-anim");
-    root.setAttribute("data-theme", theme);
-    $('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0e0d18" : "#5b3fd9");
-    if (persist) store(THEME_KEY, theme);
-    setTimeout(() => root.classList.remove("theme-anim"), 400);
+    const apply = () => {
+        root.setAttribute("data-theme", theme);
+        $('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0e0d18" : "#5b3fd9");
+        if (persist) store(THEME_KEY, theme);
+    };
+    // View Transitions: trình duyệt chụp ảnh trang trước/sau rồi hòa tan trên GPU, nên mượt
+    // dù trang có hàng trăm thẻ xe. Cách cũ gắn transition cho MỌI phần tử nên bị giật.
+    if (!document.startViewTransition || reducedMotion()) {
+        apply();
+        return;
+    }
+    document.startViewTransition(apply);
 }
 
 /* ================== API ================== */
@@ -384,22 +457,54 @@ const API = {
         }
         let body = {};
         try { body = await res.json(); } catch (_) { }
-        if (!res.ok) throw new Error(serverMsg(body.error) || t("network"));
+        if (!res.ok) {
+            const err = new Error(serverMsg(body.error) || t("network"));
+            err.status = res.status;   // để phân biệt token hết hạn (401) với lỗi mạng
+            throw err;
+        }
         return body;
     },
-    getCars() {
-        return this.request("/api/products.php");
-    },
-    createBooking(data) {
-        return this.request("/api/orders.php", {
+    post(url, data) {
+        return this.request(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data)
         });
     },
-    lookupBookings({ email }) {
-        const qs = new URLSearchParams({ action: "lookup", email });
-        return this.request(`/api/orders.php?${qs.toString()}`);
+    getCars() {
+        return this.request("/api/products.php");
+    },
+    // Đặt xe và xem đơn đều cần token: server lấy email từ token chứ không tin dữ liệu gửi lên
+    authHeaders() {
+        return auth ? { Authorization: `Bearer ${auth.token}` } : {};
+    },
+    register(data) {
+        return this.post("/api/auth.php?action=register", data);
+    },
+    signIn(data) {
+        return this.post("/api/auth.php?action=login", data);
+    },
+    me(token) {
+        return this.request("/api/auth.php?action=me", {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+    },
+    createBooking(data) {
+        return this.request("/api/orders.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...this.authHeaders() },
+            body: JSON.stringify(data)
+        });
+    },
+    saveAddress(address) {
+        return this.request("/api/auth.php?action=address", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", ...this.authHeaders() },
+            body: JSON.stringify({ address })
+        });
+    },
+    myBookings() {
+        return this.request("/api/orders.php?action=lookup", { headers: this.authHeaders() });
     }
 };
 
@@ -410,7 +515,7 @@ let loadFailed = false;
 let activeFilter = "all";
 let activeBrand = "all"; // khóa hãng xe (viết thường), "all" = mọi hãng
 let bookingCarId = null;
-let lastLookup = null;
+let pendingBookingCarId = null;   // xe khách bấm đặt khi chưa đăng nhập, mở lại sau khi đăng nhập xong
 let lastFocused = null;
 
 const todayStr = () => toDateStr(new Date());
@@ -857,24 +962,35 @@ function field(id, label, input, extra = "") {
     return `<label class="field ${extra}"><span class="field-label">${esc(label)}</span>${input}</label>`;
 }
 
-function openBooking(carId, keepValues = false) {
+// trip: giữ lại ngày/địa điểm đã chọn khi cần vẽ lại form bằng thông tin tài khoản mới đăng nhập
+function openBooking(carId, keepValues = false, trip = null) {
     const car = cars.find(item => item.id === carId);
     if (!car || car.status !== "available") {
         showToast(t("notAvailableToast"), "error");
+        return;
+    }
+    // Đặt xe cần tài khoản: nhớ lại xe đang chọn rồi mở popup đăng nhập,
+    // đăng nhập xong sẽ tự mở lại đúng form đặt xe này.
+    if (!auth) {
+        pendingBookingCarId = carId;
+        showToast(t("needLogin"));
+        openAuth("login");
         return;
     }
 
     // Giữ lại dữ liệu đang nhập khi đổi ngôn ngữ, nếu không thì lấy thông tin đã lưu lần trước
     const prev = keepValues && $("#bookingForm") ? {
         name: $("#b_name").value, phone: $("#b_phone").value, email: $("#b_email").value,
-        location: $("#bookingLocation").value, start: $("#bookingStart").value, end: $("#bookingEnd").value
+        location: $("#bookingLocation").value, start: $("#bookingStart").value, end: $("#bookingEnd").value,
+        payMethod: $("#bookingPayMethod").value, address: $("#b_address").value
     } : null;
-    const saved = getContact();
-    const start = prev?.start || $("#startDate").value || todayStr();
-    const end = prev?.end || $("#endDate").value || addDays(start, 1);
+    // Tới đây chắc chắn đã đăng nhập: luôn điền theo tài khoản
+    const saved = { name: auth.customer.name, phone: auth.customer.phone, email: auth.customer.email, address: auth.customer.address };
+    const start = prev?.start || trip?.start || $("#startDate").value || todayStr();
+    const end = prev?.end || trip?.end || $("#endDate").value || addDays(start, 1);
     const locations = ["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"];
     if (car.location && !locations.includes(car.location)) locations.unshift(car.location);
-    const selectedLoc = prev?.location || car.location;
+    const selectedLoc = prev?.location || trip?.location || car.location;
 
     bookingCarId = carId;
     $("#bookingContent").innerHTML = `
@@ -893,13 +1009,21 @@ function openBooking(carId, keepValues = false) {
             ${field("b_name", t("fullName") + " *", `<input type="text" id="b_name" required autocomplete="name" maxlength="100" placeholder="${esc(t("namePh"))}" value="${esc(cleanName(prev?.name ?? saved.name ?? ""))}">`)}
             ${field("b_phone", t("phone") + " *", `<input type="tel" id="b_phone" required autocomplete="tel" inputmode="numeric" maxlength="${PHONE_MAX}" placeholder="0912345678" value="${esc(cleanPhone(prev?.phone ?? saved.phone ?? ""))}">`)}
         </div>
-        ${field("b_email", "Email *", `<input type="email" id="b_email" required autocomplete="email" placeholder="email@example.com" value="${esc(prev?.email ?? saved.email ?? "")}">`)}
+        ${field("b_email", "Email *", `<input type="email" id="b_email" required autocomplete="email" readonly value="${esc(auth.customer.email)}">`)}
+        <p class="form-note account-note">${icon("check")}<span>${esc(t("bookingAsAccount", { email: auth.customer.email }))}</span></p>
         <p class="form-section-title">${esc(t("tripInfo"))}</p>
         <div class="form-grid three">
             ${field("bookingLocation", t("pickupLocation"), `<select id="bookingLocation">${locations.map(l => `<option value="${esc(l)}" ${l === selectedLoc ? "selected" : ""}>${esc(city(l))}</option>`).join("")}</select>`)}
             ${field("bookingStart", t("pickupDate"), `<input type="date" id="bookingStart" value="${esc(start)}" min="${todayStr()}" required>`)}
             ${field("bookingEnd", t("returnDate"), `<input type="date" id="bookingEnd" value="${esc(end)}" min="${esc(addDays(start, 1))}" required>`)}
         </div>
+        ${field("b_address", t("addressLabel") + " *", `<input type="text" id="b_address" required autocomplete="street-address" maxlength="${ADDRESS_MAX}" placeholder="${esc(t("addressPh"))}" value="${esc(prev?.address ?? saved.address ?? "")}">`)}
+        <p class="form-note account-note">${icon("pin")}<span>${esc(t("addressHint"))}</span></p>
+        <p class="form-section-title" id="payMethodTitle">${esc(t("payMethodTitle"))}</p>
+        <input type="hidden" id="bookingPayMethod" value="${esc(prev?.payMethod || "")}">
+        <div class="pay-methods" id="bookingPayMethods" role="radiogroup" aria-labelledby="payMethodTitle">${renderPayMethods(prev?.payMethod || "")}</div>
+        <div id="bookingPayQr" aria-live="polite">${renderPayQr(prev?.payMethod || "")}</div>
+        <p class="pay-methods-hint">${esc(t("payMethodHint"))}</p>
         <div class="booking-summary">
             <div class="summary-row"><span>${esc(t("dailyRate"))}</span><span>${esc(money(car.price))}</span></div>
             <div class="summary-row"><span>${esc(t("rentalDays"))}</span><span id="bookingDays"></span></div>
@@ -920,10 +1044,69 @@ function openBooking(carId, keepValues = false) {
         updateBookingTotal();
     });
     $("#bookingEnd").addEventListener("change", updateBookingTotal);
+    $("#bookingPayMethods").addEventListener("click", e => {
+        const btn = e.target.closest("[data-pay-method]");
+        if (!btn) return;
+        const m = btn.dataset.payMethod;
+        $("#bookingPayMethod").value = m;
+        $$("#bookingPayMethods [data-pay-method]").forEach(b => {
+            const on = b.dataset.payMethod === m;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-checked", String(on));
+        });
+        $("#bookingPayMethods").classList.remove("invalid");
+        $(".pay-methods-error")?.remove();
+        $("#bookingPayQr").innerHTML = renderPayQr(m);
+    });
     $$("#bookingForm input:not(#b_name):not(#b_phone)").forEach(inp => inp.addEventListener("input", () => clearError(inp)));
     restrictInput($("#b_name"), cleanName, "errNameChars");
     restrictInput($("#b_phone"), cleanPhone, "errPhoneChars");
     $("#bookingForm").addEventListener("submit", submitBooking);
+}
+
+function renderPayMethods(selected) {
+    return PAY_METHODS.map(([m, ic]) => {
+        const on = m === selected;
+        return `<button type="button" class="pay-method ${on ? "active" : ""}" role="radio" aria-checked="${on}" data-pay-method="${esc(m)}">${icon(ic)}<span>${esc(payMethod(m))}</span></button>`;
+    }).join("");
+}
+
+/* Mã QR GIẢ, chỉ để minh họa: hoa văn sinh từ tên hình thức thanh toán, KHÔNG phải mã QR thật.
+   Không chứa số tài khoản hay đường dẫn nào nên có quét cũng không ra gì, tránh khách chuyển tiền nhầm. */
+function fakeQrSvg(seedText) {
+    const N = 29;
+    let seed = 2166136261;
+    for (const ch of seedText) seed = Math.imul(seed ^ ch.codePointAt(0), 16777619) >>> 0;
+    const rand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    };
+    const corners = [[0, 0], [N - 7, 0], [0, N - 7]];
+    let path = "";
+    for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+            const on = rand() < 0.48;
+            const nearCorner = corners.some(([cx, cy]) => x >= cx - 1 && x <= cx + 7 && y >= cy - 1 && y <= cy + 7);
+            const nearBadge = x >= 7 && x <= 21 && y >= 11 && y <= 17;   // chừa chỗ cho nhãn DEMO
+            if (on && !nearCorner && !nearBadge) path += `M${x} ${y}h1v1h-1z`;
+        }
+    }
+    const eyes = corners.map(([x, y]) =>
+        `<path fill-rule="evenodd" d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z"/><path d="M${x + 2} ${y + 2}h3v3h-3z"/>`).join("");
+    return `<svg viewBox="-2 -2 ${N + 4} ${N + 4}" shape-rendering="crispEdges" aria-hidden="true"><g fill="#17142b"><path d="${path}"/>${eyes}</g><text x="${N / 2}" y="16.2" text-anchor="middle" font-size="4.6" font-weight="800" fill="#c62828">DEMO</text></svg>`;
+}
+
+// Chỉ hiện khi khách chọn hình thức không dùng tiền mặt
+function renderPayQr(method) {
+    if (!method || method === "Tiền mặt") return "";
+    const name = payMethod(method);
+    return `<figure class="pay-qr">
+        <div class="pay-qr-code" role="img" aria-label="${esc(t("payQrAlt", { method: name }))}">${fakeQrSvg(method)}</div>
+        <figcaption>
+            <strong>${esc(t("payQrTitle", { method: name }))}</strong>
+            <span class="pay-qr-note">${esc(t("payQrNote"))}</span>
+        </figcaption>
+    </figure>`;
 }
 
 function updateBookingTotal(animate = true) {
@@ -964,6 +1147,11 @@ const PHONE_MAX = 10;
 const NAME_RE = /^\p{L}+(?: \p{L}+)*$/u;
 const PHONE_RE = /^\d{9,10}$/;
 
+/* Địa chỉ giao xe: khớp với require_address() trong api/_helpers.php */
+const ADDRESS_MAX = 255;
+const cleanAddress = (v) => String(v ?? "").replace(/\s+/g, " ").trim().normalize("NFC");
+const addressError = (v) => (!v ? t("errAddress") : (v.length < 10 || !/\p{L}/u.test(v) ? t("errAddressShort") : ""));
+
 const cleanName = (v) => String(v ?? "").replace(/[^\p{L}\p{M}\s]/gu, "").replace(/\s{2,}/g, " ").replace(/^\s+/, "");
 const cleanPhone = (v) => String(v ?? "").replace(/\D/g, "").slice(0, PHONE_MAX);
 
@@ -987,8 +1175,8 @@ function restrictInput(input, clean, errKey) {
 
 function validateBooking() {
     const name = $("#b_name"), phone = $("#b_phone"), email = $("#b_email");
-    const start = $("#bookingStart"), end = $("#bookingEnd");
-    [name, phone, email, start, end].forEach(clearError);
+    const start = $("#bookingStart"), end = $("#bookingEnd"), address = $("#b_address");
+    [name, phone, email, start, end, address].forEach(clearError);
     let firstBad = null;
     const bad = (el, msg) => { setError(el, msg); firstBad = firstBad || el; };
 
@@ -999,6 +1187,24 @@ function validateBooking() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) bad(email, t("errEmail"));
     if (!start.value || start.value < todayStr()) bad(start, t("errPast"));
     if (!end.value || end.value <= start.value) bad(end, t("errDates"));
+    address.value = cleanAddress(address.value);
+    const addressErr = addressError(address.value);
+    if (addressErr) bad(address, addressErr);
+
+    // Hình thức thanh toán: bắt buộc chọn 1 trong các nút
+    const payBox = $("#bookingPayMethods");
+    payBox.classList.remove("invalid", "shake");
+    $(".pay-methods-error")?.remove();
+    if (!$("#bookingPayMethod").value) {
+        payBox.classList.add("invalid");
+        void payBox.offsetWidth;
+        payBox.classList.add("shake");
+        const err = document.createElement("span");
+        err.className = "field-error pay-methods-error";
+        err.textContent = t("payMethodRequired");
+        payBox.after(err);
+        firstBad = firstBad || payBox.querySelector("[data-pay-method]");
+    }
 
     firstBad?.focus();
     return !firstBad;
@@ -1010,18 +1216,22 @@ async function submitBooking(event) {
     const btn = $("#b_submitBtn");
     btn.classList.add("loading");
     btn.disabled = true;
+    // Không gửi email: server lấy email từ tài khoản đang đăng nhập
     const data = {
         customerName: $("#b_name").value.trim(),
-        customerEmail: $("#b_email").value.trim(),
         customerPhone: $("#b_phone").value.trim(),
         carId: Number($("#bookingCarId").value),
         startDate: $("#bookingStart").value,
         endDate: $("#bookingEnd").value,
-        location: $("#bookingLocation").value
+        location: $("#bookingLocation").value,
+        deliveryAddress: $("#b_address").value,
+        paymentMethod: $("#bookingPayMethod").value
     };
     try {
         const booking = await API.createBooking(data);
-        store(CONTACT_KEY, JSON.stringify({ name: data.customerName, phone: data.customerPhone, email: data.customerEmail }));
+        // Server đã lưu địa chỉ vào tài khoản: cập nhật bản đang giữ trên trình duyệt cho khớp
+        saveAuth({ token: auth.token, customer: { ...auth.customer, address: booking.deliveryAddress } });
+        store(CONTACT_KEY, JSON.stringify({ name: data.customerName, phone: data.customerPhone, email: auth.customer.email }));
         showBookingSuccess(booking);
         showToast(t("bookedToast", { id: String(booking.id).slice(-5) }), "success");
         loadCars();
@@ -1043,6 +1253,8 @@ function showBookingSuccess(b) {
             <div class="summary-row"><span>${esc(t("car"))}</span><strong>${esc(b.carName)}</strong></div>
             <div class="summary-row"><span>${esc(t("dates"))}</span><span>${esc(fmtDate(b.startDate))} → ${esc(fmtDate(b.endDate))}</span></div>
             <div class="summary-row"><span>${esc(t("pickupLocation"))}</span><span>${esc(city(b.location))}</span></div>
+            ${b.deliveryAddress ? `<div class="summary-row"><span>${esc(t("addressLabel"))}</span><span class="summary-address">${esc(b.deliveryAddress)}</span></div>` : ""}
+            ${b.paymentMethod ? `<div class="summary-row"><span>${esc(t("payLabel"))}</span><span>${esc(payMethod(b.paymentMethod))}</span></div>` : ""}
             <div class="summary-row total"><span>${esc(t("total"))}</span><strong>${esc(money(b.total))}</strong></div>
         </div>
         <div class="success-actions">
@@ -1053,7 +1265,7 @@ function showBookingSuccess(b) {
     $("#successDone").onclick = () => closeModal("bookingModal");
     $("#successLookup").onclick = () => {
         closeModal("bookingModal");
-        setTimeout(() => openLookup(true), 220);
+        setTimeout(() => openAccount(), 220);
     };
 }
 
@@ -1065,17 +1277,6 @@ function statusLabel(status) {
 
 function statusClass(status) {
     return ["confirmed", "cancelled"].includes(status) ? status : "pending";
-}
-
-function openLookup(autoSubmit = false) {
-    $("#lookupForm").reset();
-    $$("#lookupForm input").forEach(clearError);
-    $("#lookupResults").innerHTML = "";
-    lastLookup = null;
-    const saved = getContact();
-    if (saved.email) $("#lookupEmail").value = saved.email;
-    openModal("lookupModal");
-    if (autoSubmit && saved.email) $("#lookupForm").requestSubmit();
 }
 
 /* Hạng thành viên: giống CUSTOMER_TIERS trong api/_helpers.php (cao nhất là trên 1 tỷ) */
@@ -1142,52 +1343,311 @@ function renderMemberCard(m) {
         </div>`;
 }
 
-function renderLookup(data) {
-    const box = $("#lookupResults");
-    // Hỗ trợ cả kiểu trả về cũ (mảng đơn) lẫn kiểu mới { bookings, member }
-    const list = Array.isArray(data) ? data : (data?.bookings || []);
-    const member = Array.isArray(data) ? null : data?.member;
-    if (!list.length) {
-        box.innerHTML = `<div class="inline-message">${icon("alert")} ${esc(t("lookupNone"))}</div>`;
-        return;
-    }
-    box.innerHTML = renderMemberCard(member) + `<p class="form-section-title">${esc(t("lookupFound", { n: list.length }))}</p>` + list.map((b, i) => `
+// Danh sách đơn, dùng chung cho popup tra cứu và popup tài khoản
+function bookingRows(list) {
+    return list.map((b, i) => `
         <div class="booking-row" style="animation-delay:${i * 60}ms">
             <div class="booking-row-top">
                 <strong>#${esc(String(b.id).slice(-5))} · ${esc(b.carName)}</strong>
                 <span class="status ${statusClass(b.status)}">${esc(statusLabel(b.status))}</span>
             </div>
             <small>${icon("calendar")} ${esc(fmtDate(b.startDate))} → ${esc(fmtDate(b.endDate))}</small>
-            <small>${icon("pin")} ${esc(city(b.location))}</small>
-            ${b.payment ? `<small class="pay-line pay-${esc(b.payment.status)}">${icon("tag")} ${esc(t("payLabel"))}: ${esc(b.payment.method ? payMethod(b.payment.method) : t("payMethodTbd"))} · <b>${esc(t("pay_" + b.payment.status))}</b></small>` : ""}
+            <small>${icon("pin")} ${esc(b.deliveryAddress ? `${b.deliveryAddress} · ${city(b.location)}` : city(b.location))}</small>
+            ${b.payment ? `<small class="pay-line pay-${esc(b.payment.status)}">${icon("tag")} ${esc(t("payLabel"))}: ${esc(b.payment.method ? payMethod(b.payment.method) : t("payMethodTbd"))} · <b>${esc(t("pay_" + b.payment.status))}</b></small>`
+                : (b.status === "pending" && b.paymentMethod ? `<small class="pay-line pay-pending">${icon("tag")} ${esc(t("payLabel"))}: ${esc(payMethod(b.paymentMethod))} · <b>${esc(t("pay_pending"))}</b></small>` : "")}
             <div class="booking-row-total"><span>${esc(t("total"))}</span><strong>${esc(money(b.total))}</strong></div>
         </div>`).join("");
 }
 
-async function submitLookup(event) {
-    event.preventDefault();
-    const emailEl = $("#lookupEmail");
-    const email = emailEl.value.trim();
-    clearError(emailEl);
-    if (!email) {
-        setError(emailEl, t("lookupNeedEmail"));
-        emailEl.focus();
-        return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        setError(emailEl, t("errEmail"));
-        emailEl.focus();
-        return;
-    }
-    const btn = $("#lookupSubmit");
-    btn.classList.add("loading");
+/* ================== Tài khoản khách hàng ================== */
+
+let auth = null;          // { token, customer } khi đã đăng nhập, null khi chưa
+let authTab = "login";    // tab đang mở trong popup: "login" | "register"
+let lastAccount = null;   // đơn + hạng thành viên của tài khoản đang đăng nhập
+
+// Tên gọi ngắn: tiếng Việt gọi theo tên (từ cuối), tiếng Anh theo first name (từ đầu)
+function displayName(name) {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    return lang === "en" ? parts[0] : parts[parts.length - 1];
+}
+
+function loadAuth() {
+    const token = store(AUTH_TOKEN_KEY);
+    if (!token) return null;
     try {
-        lastLookup = await API.lookupBookings({ email });
-        renderLookup(lastLookup);
+        const customer = JSON.parse(store(AUTH_USER_KEY) || "null");
+        return customer?.email ? { token, customer } : null;
+    } catch (_) { return null; }
+}
+
+function saveAuth(session) {
+    auth = session;
+    if (session) {
+        store(AUTH_TOKEN_KEY, session.token);
+        store(AUTH_USER_KEY, JSON.stringify(session.customer));
+        const c = session.customer;
+        store(CONTACT_KEY, JSON.stringify({ name: c.name, phone: c.phone, email: c.email }));
+    } else {
+        store(AUTH_TOKEN_KEY, null);
+        store(AUTH_USER_KEY, null);
+        lastAccount = null;
+    }
+    renderAuthUI();
+}
+
+function renderAuthUI() {
+    const label = auth ? t("accountHi", { name: displayName(auth.customer.name) }) : t("authLogin");
+    const btn = $("#authBtn");
+    if (btn) {
+        $("#authBtnLabel").textContent = auth ? displayName(auth.customer.name) : t("authLogin");
+        btn.setAttribute("aria-label", label);
+        btn.title = label;
+        btn.classList.toggle("signed-in", !!auth);
+    }
+    const mobile = $("#mobileAuthLabel");
+    if (mobile) mobile.textContent = label;
+}
+
+function openAuth(tab = "login") {
+    setMenu(false);
+    authTab = tab;
+    renderAuth();
+    openModal("authModal");
+}
+
+function renderAuth(keepValues = false) {
+    const isLogin = authTab === "login";
+    const prev = keepValues && $("#authForm") ? {
+        name: $("#a_name")?.value ?? "", phone: $("#a_phone")?.value ?? "",
+        email: $("#a_email").value, password: $("#a_password").value
+    } : null;
+    const saved = getContact();
+
+    $("#authContent").innerHTML = `
+    <div class="modal-logo">
+        <span class="modal-icon">${icon("user")}</span>
+        <h2>${esc(isLogin ? t("authLoginTitle") : t("authRegisterTitle"))}</h2>
+        <p>${esc(isLogin ? t("authLoginDesc") : t("authRegisterDesc"))}</p>
+    </div>
+    <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab ${isLogin ? "active" : ""}" data-auth-tab="login" role="tab" aria-selected="${isLogin}">${esc(t("authLogin"))}</button>
+        <button type="button" class="auth-tab ${isLogin ? "" : "active"}" data-auth-tab="register" role="tab" aria-selected="${!isLogin}">${esc(t("authRegister"))}</button>
+    </div>
+    <form id="authForm" novalidate>
+        ${isLogin ? "" : `<div class="form-grid">
+            ${field("a_name", t("fullName") + " *", `<input type="text" id="a_name" required autocomplete="name" maxlength="100" placeholder="${esc(t("namePh"))}" value="${esc(cleanName(prev?.name || saved.name || ""))}">`)}
+            ${field("a_phone", t("phone") + " *", `<input type="tel" id="a_phone" required autocomplete="tel" inputmode="numeric" maxlength="${PHONE_MAX}" placeholder="0912345678" value="${esc(cleanPhone(prev?.phone || saved.phone || ""))}">`)}
+        </div>`}
+        ${field("a_email", "Email *", `<input type="email" id="a_email" required autocomplete="email" inputmode="email" placeholder="ten@gmail.com" value="${esc(prev?.email || saved.email || "")}">`)}
+        ${field("a_password", t("authPassword") + " *", `<input type="password" id="a_password" required autocomplete="${isLogin ? "current-password" : "new-password"}" placeholder="${esc(t("authPasswordPh"))}" value="${esc(prev?.password || "")}">`)}
+        ${isLogin ? `<p class="auth-forgot"><button type="button" class="link-btn" id="forgotPwdBtn">${esc(t("authForgot"))}</button></p>
+        <div class="inline-message hidden" id="authForgotNote">${icon("headset")} <span>${esc(t("authForgotHelp"))}</span></div>` : ""}
+        <button class="btn btn-primary full btn-large" type="submit" id="a_submit">${esc(isLogin ? t("authLogin") : t("authRegister"))} ${icon("arrow")}</button>
+    </form>
+    <p class="form-note">${icon("shield")}<span>${esc(t("authNoVerify"))}</span></p>`;
+
+    $$("#authContent [data-auth-tab]").forEach(tab => {
+        tab.onclick = () => { authTab = tab.dataset.authTab; renderAuth(true); };
+    });
+    $$("#authForm input:not(#a_name):not(#a_phone)").forEach(inp => inp.addEventListener("input", () => clearError(inp)));
+    restrictInput($("#a_name"), cleanName, "errNameChars");
+    restrictInput($("#a_phone"), cleanPhone, "errPhoneChars");
+    $("#authForm").addEventListener("submit", submitAuth);
+    // Quên mật khẩu: hosting miễn phí không gửi được email nên hướng dẫn khách gọi hotline,
+    // admin sẽ đặt lại mật khẩu trong trang quản trị.
+    if ($("#forgotPwdBtn")) {
+        $("#forgotPwdBtn").onclick = () => {
+            $("#authForgotNote").classList.remove("hidden");
+            $("#forgotPwdBtn").closest(".auth-forgot").classList.add("hidden");
+        };
+    }
+    // Đưa con trỏ vào ô đầu tiên. Mốc trễ phải lớn hơn 60ms của openModal để không bị ghi đè.
+    setTimeout(() => $(isLogin ? "#a_email" : "#a_name")?.focus({ preventScroll: true }), 100);
+}
+
+function validateAuth(isLogin) {
+    const email = $("#a_email"), password = $("#a_password");
+    const name = $("#a_name"), phone = $("#a_phone");
+    [email, password, name, phone].forEach(el => el && clearError(el));
+    let firstBad = null;
+    const bad = (el, msg) => { setError(el, msg); firstBad = firstBad || el; };
+
+    if (!isLogin) {
+        name.value = name.value.trim().normalize("NFC");
+        if (!name.value) bad(name, t("errName"));
+        else if (!NAME_RE.test(name.value)) bad(name, t("errNameChars"));
+        if (!PHONE_RE.test(phone.value)) bad(phone, /\D/.test(phone.value) ? t("errPhoneChars") : t("errPhone"));
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) bad(email, t("errEmail"));
+    if (password.value.length < 6) bad(password, t("errPassword"));
+
+    firstBad?.focus();
+    return !firstBad;
+}
+
+async function submitAuth(event) {
+    event.preventDefault();
+    const isLogin = authTab === "login";
+    if (!validateAuth(isLogin)) return;
+    const btn = $("#a_submit");
+    btn.classList.add("loading");
+    btn.disabled = true;
+    const email = $("#a_email").value.trim();
+    const password = $("#a_password").value;
+    try {
+        const session = isLogin
+            ? await API.signIn({ email, password })
+            : await API.register({
+                name: $("#a_name").value.trim(),
+                phone: $("#a_phone").value.trim(),
+                email, password
+            });
+        saveAuth(session);
+        closeModal("authModal");
+        showToast(t(isLogin ? "authLoggedIn" : "authRegistered", { name: displayName(session.customer.name) }), "success");
+        // Khách bấm "Đặt xe" lúc chưa đăng nhập -> mở lại đúng form đặt xe đó
+        if (pendingBookingCarId != null) {
+            const carId = pendingBookingCarId;
+            pendingBookingCarId = null;
+            setTimeout(() => openBooking(carId), 240);
+        } else {
+            refreshBookingAfterAuth();
+        }
     } catch (err) {
-        $("#lookupResults").innerHTML = `<div class="inline-message error">${icon("alert")} ${esc(err.message)}</div>`;
+        showToast(err.message, "error");
     } finally {
         btn.classList.remove("loading");
+        btn.disabled = false;
+    }
+}
+
+// Đăng nhập ngay khi đang mở form đặt xe: điền lại thông tin liên hệ, giữ nguyên ngày đã chọn
+function refreshBookingAfterAuth() {
+    if ($("#bookingModal").classList.contains("hidden") || bookingCarId == null || !$("#bookingForm")) return;
+    openBooking(bookingCarId, false, {
+        location: $("#bookingLocation").value,
+        start: $("#bookingStart").value,
+        end: $("#bookingEnd").value
+    });
+}
+
+function logout() {
+    saveAuth(null);
+    closeModal("accountModal");
+    showToast(t("authLoggedOut"));
+}
+
+async function openAccount() {
+    setMenu(false);
+    if (!auth) { openAuth("login"); return; }
+    lastAccount = null;
+    addressEditing = false;
+    renderAccount();
+    openModal("accountModal");
+    try {
+        lastAccount = await API.myBookings();
+    } catch (err) {
+        lastAccount = { bookings: [], member: null, error: err.message };
+    }
+    if (auth) renderAccount();
+}
+
+let addressEditing = false;   // đang mở ô sửa địa chỉ trong popup tài khoản
+
+function renderAddressBox(draft) {
+    const saved = auth.customer.address || "";
+    if (!addressEditing) return `
+        <div class="address-text">${icon("pin")}<div><small>${esc(t("addressLabel"))}</small>
+            <span class="${saved ? "" : "muted"}">${esc(saved || t("addressNone"))}</span></div></div>
+        <button type="button" class="link-btn" id="addressEditBtn">${esc(saved ? t("addressEdit") : t("addressAdd"))}</button>`;
+    return `
+        <form id="addressForm" novalidate>
+            ${field("acc_address", t("addressLabel"), `<input type="text" id="acc_address" autocomplete="street-address" maxlength="${ADDRESS_MAX}" placeholder="${esc(t("addressPh"))}" value="${esc(draft ?? saved)}">`)}
+            <p class="address-note">${esc(t("addressEditNote"))}</p>
+            <div class="address-actions">
+                <button type="button" class="btn btn-light" id="addressCancelBtn">${esc(t("addressCancel"))}</button>
+                <button type="submit" class="btn btn-primary" id="addressSaveBtn">${esc(t("addressSave"))}</button>
+            </div>
+        </form>`;
+}
+
+function bindAddressBox() {
+    const redraw = () => { $("#addressBox").innerHTML = renderAddressBox(); bindAddressBox(); };
+    if (!addressEditing) {
+        $("#addressEditBtn").onclick = () => { addressEditing = true; redraw(); $("#acc_address").focus(); };
+        return;
+    }
+    const input = $("#acc_address");
+    input.addEventListener("input", () => clearError(input));
+    $("#addressCancelBtn").onclick = () => { addressEditing = false; redraw(); $("#addressEditBtn").focus(); };
+    $("#addressForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const address = cleanAddress(input.value);
+        const err = address ? addressError(address) : "";   // để trống = xóa địa chỉ đã lưu
+        if (err) { setError(input, err); input.focus(); return; }
+        const btn = $("#addressSaveBtn");
+        btn.classList.add("loading");
+        btn.disabled = true;
+        try {
+            const customer = await API.saveAddress(address);
+            saveAuth({ token: auth.token, customer });
+            addressEditing = false;
+            if ($("#addressBox")) redraw();
+            showToast(t(address ? "addressSaved" : "addressRemoved"), "success");
+        } catch (e) {
+            showToast(e.message, "error");
+            btn.classList.remove("loading");
+            btn.disabled = false;
+        }
+    });
+}
+
+function renderAccount() {
+    if (!auth) return;
+    // Danh sách đơn tải xong sẽ vẽ lại popup: giữ địa chỉ khách đang gõ dở
+    const addressDraft = addressEditing ? $("#acc_address")?.value : undefined;
+    const c = auth.customer;
+    const data = lastAccount;
+    const list = data?.bookings || [];
+    let body;
+    if (!data) body = `<div class="inline-message">${icon("clock")} ${esc(t("accountLoading"))}</div>`;
+    else if (data.error) body = `<div class="inline-message error">${icon("alert")} ${esc(data.error)}</div>`;
+    else if (!list.length) body = `<div class="inline-message">${icon("alert")} ${esc(t("accountNoBooking"))}</div>`;
+    else body = renderMemberCard(data.member)
+        + `<p class="form-section-title">${esc(t("lookupFound", { n: list.length }))}</p>`
+        + bookingRows(list);
+
+    $("#accountContent").innerHTML = `
+    <div class="account-head">
+        <span class="account-avatar">${esc(displayName(c.name).slice(0, 1).toUpperCase())}</span>
+        <div class="account-id">
+            <h2>${esc(t("accountHi", { name: displayName(c.name) }))}</h2>
+            <p>${icon("mail")} ${esc(c.email)}</p>
+            <p>${icon("phone")} ${esc(c.phone)}</p>
+        </div>
+    </div>
+    <div class="address-box" id="addressBox">${renderAddressBox(addressDraft)}</div>
+    <div class="lookup-results">${body}</div>
+    <div class="account-actions">
+        <button class="btn btn-light" id="logoutBtn">${esc(t("authLogout"))}</button>
+        <button class="btn btn-primary" id="accountBookBtn">${icon("car")} ${esc(t("accountBookNow"))}</button>
+    </div>`;
+    bindAddressBox();
+    $("#logoutBtn").onclick = logout;
+    $("#accountBookBtn").onclick = () => { closeModal("accountModal"); jumpToCars(); };
+}
+
+async function initAuth() {
+    auth = loadAuth();
+    renderAuthUI();
+    if (!auth) return;
+    try {
+        // Lấy lại tên/hạng mới nhất và kiểm tra token còn hạn (token sống 7 ngày)
+        saveAuth({ token: auth.token, customer: await API.me(auth.token) });
+    } catch (err) {
+        // Chỉ đăng xuất khi token thật sự không dùng được, không đăng xuất vì mất mạng
+        if (err.status === 401 || err.status === 403) saveAuth(null);
     }
 }
 
@@ -1375,7 +1835,13 @@ function bindEvents() {
         }
     });
 
-    $("#lookupBtn").onclick = () => openLookup();
+    // Cùng một nút: chưa đăng nhập thì mở popup đăng nhập, đã đăng nhập thì mở trang tài khoản
+    const onAuthClick = () => (auth ? openAccount() : openAuth("login"));
+    $("#authBtn").onclick = onAuthClick;
+    $("#mobileAuthBtn").onclick = onAuthClick;
+
+    // "Đơn của tôi" nằm trong tài khoản; chưa đăng nhập thì openAccount tự mở popup đăng nhập
+    $("#lookupBtn").onclick = () => openAccount();
     $("#helpBtn").onclick = openHelp;
     $("#footerHelpBtn").onclick = e => { e.preventDefault(); openHelp(); };
     document.addEventListener("click", e => {
@@ -1386,10 +1852,8 @@ function bindEvents() {
         showToast(t("refreshing"));
         hardRefresh();
     });
-    $$("[data-open-lookup]").forEach(b => b.onclick = () => { setMenu(false); openLookup(); });
-    $("#footerLookupBtn").onclick = e => { e.preventDefault(); openLookup(); };
-    $("#lookupForm").addEventListener("submit", submitLookup);
-    $("#lookupEmail").addEventListener("input", e => clearError(e.target));
+    $$("[data-open-lookup]").forEach(b => b.onclick = () => { setMenu(false); openAccount(); });
+    $("#footerLookupBtn").onclick = e => { e.preventDefault(); openAccount(); };
 
     $("#langToggle").onclick = () => setLang(lang === "en" ? "vi" : "en");
     $("#themeToggle").onclick = () => {
@@ -1494,6 +1958,7 @@ stripRefreshParam();
 applyStaticTranslations();
 syncDateInputs();
 bindEvents();
+initAuth();
 initDemoBar();
 initNavigation();
 initHeroCar();

@@ -108,12 +108,31 @@
   color-scheme: dark;
 }
 
-/* Chuyển màu mượt khi đổi chế độ sáng/tối */
-html.theme-anim,
-html.theme-anim *,
-html.theme-anim *::before,
-html.theme-anim *::after {
-  transition: background-color .35s ease, border-color .35s ease, color .35s ease, fill .35s ease !important;
+/* Đổi chế độ sáng/tối.
+   Trình duyệt chụp ảnh trang trước và sau rồi hòa tan hai ảnh đó trên GPU, nên mượt
+   bất kể trang có bao nhiêu phần tử. Cách cũ gắn transition cho MỌI phần tử
+   (html.theme-anim *) buộc trình duyệt tính lại và vẽ lại hàng trăm node -> giật. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .28s;
+  animation-timing-function: cubic-bezier(.22, .61, .36, 1);
+}
+
+/* Trình duyệt chưa hỗ trợ View Transitions: chỉ chuyển màu ở <body>, đúng 1 phần tử */
+html.no-vt body {
+  transition: background-color .28s cubic-bezier(.22, .61, .36, 1), color .28s cubic-bezier(.22, .61, .36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  html.no-vt body {
+    transition: none;
+  }
 }
 
 /* ===================== Base ===================== */
@@ -3647,6 +3666,120 @@ footer .brand:hover {
   }
 }
 
+/* Chọn hình thức thanh toán trong form đặt xe */
+.pay-methods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pay-methods.invalid .pay-method {
+  border-color: var(--red);
+}
+
+.pay-methods.shake {
+  animation: pay-shake .4s;
+}
+
+@keyframes pay-shake {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+.pay-method {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s, transform .15s var(--ease);
+}
+
+.pay-method .i {
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+
+.pay-method:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.pay-method:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.pay-method.active {
+  border-color: var(--primary);
+  background: var(--primary-50);
+  color: var(--primary-strong);
+}
+
+.pay-method.active .i {
+  color: var(--primary);
+}
+
+/* Mã QR minh họa: nền luôn trắng để giống mã thật ở cả giao diện tối */
+.pay-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.pay-qr-code {
+  width: 168px;
+  max-width: 100%;
+  padding: 6px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.pay-qr-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pay-qr figcaption {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.pay-qr-note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pay-methods-hint {
+  margin: 8px 0 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .pay-methods {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Tình trạng thanh toán trong kết quả tra cứu */
 .pay-line b {
   font-weight: 600;
@@ -3848,5 +3981,246 @@ footer .brand:hover {
     justify-content: center;
     text-align: center;
     min-height: 34px;
+  }
+}
+
+/* ===================== Đăng nhập / tài khoản khách hàng ===================== */
+/* Chỉ dùng biến màu (--text, --line...) nên chế độ tối tự chạy đúng, không cần CSS riêng */
+
+/* Nút đăng nhập nằm cạnh "Đặt xe ngay". Dùng .btn-outline nên KHÔNG bị rule
+   ".nav-actions .btn-ghost { display: none }" ở 1100px ẩn đi như trước. */
+.nav-auth {
+  padding: 10px 14px;
+}
+
+/* Đã đăng nhập: viền đậm hơn để thấy rõ đang hiện tên khách, không phải chữ "Đăng nhập" */
+.nav-auth.signed-in {
+  border-color: var(--primary);
+  background: var(--primary-50);
+}
+
+.nav-auth #authBtnLabel {
+  max-width: 11ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Nút trong menu ☰ chỉ dùng cho màn hình rất nhỏ, khi nút trên navbar đã bị ẩn.
+   Cùng cách làm với .mobile-refresh để không hiện trùng 2 nút đăng nhập. */
+#mobileAuthBtn {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .nav-auth {
+    display: none;
+  }
+
+  #mobileAuthBtn {
+    display: inline-flex;
+  }
+}
+
+.auth-modal {
+  width: min(480px, 100%);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 20px;
+  background: var(--bg-tint);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.auth-tab {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background .18s var(--ease), color .18s var(--ease);
+}
+
+.auth-tab:hover {
+  color: var(--text);
+}
+
+.auth-tab.active {
+  color: var(--primary);
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Email bị khóa khi đã đăng nhập: đơn luôn vào đúng tài khoản */
+.modal form input[readonly] {
+  color: var(--muted);
+  background: var(--bg-tint);
+  cursor: not-allowed;
+}
+
+.account-note {
+  margin-top: -6px;
+  margin-bottom: 16px;
+}
+
+.account-note .i {
+  color: var(--primary);
+}
+
+.link-btn {
+  padding: 0;
+  font: inherit;
+  font-weight: 650;
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+/* "Quên mật khẩu?" dưới ô mật khẩu khi đăng nhập */
+.auth-forgot {
+  margin: -8px 0 16px;
+  text-align: right;
+  font-size: 13px;
+}
+
+.account-modal {
+  width: min(560px, 100%);
+}
+
+.account-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-700));
+  border-radius: 50%;
+}
+
+.account-id h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.account-id p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.account-id .i {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+/* Địa chỉ giao xe đã lưu trong popup tài khoản */
+.address-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.address-text {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.address-text .i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.address-text small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.address-text .muted,
+.address-note {
+  color: var(--muted);
+}
+
+.address-box .link-btn {
+  flex: none;
+}
+
+.address-box form {
+  width: 100%;
+}
+
+.address-note {
+  margin: 6px 0 12px;
+  font-size: 12.5px;
+}
+
+.address-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.summary-address {
+  max-width: 65%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.account-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.account-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .account-head {
+    gap: 12px;
+  }
+
+  .account-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+
+  .account-actions {
+    flex-direction: column;
   }
 }

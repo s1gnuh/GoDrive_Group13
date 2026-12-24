@@ -66,10 +66,12 @@ CREATE TABLE customers (
   name           VARCHAR(100) NOT NULL,
   email          VARCHAR(150) NOT NULL,
   phone          VARCHAR(20)  NOT NULL,
+  address        VARCHAR(255) NULL,               -- địa chỉ giao xe đã lưu, điền sẵn cho lần đặt sau
   joined_at      DATE         NOT NULL,
   total_bookings INT UNSIGNED    NOT NULL DEFAULT 0,
   total_spent    BIGINT UNSIGNED NOT NULL DEFAULT 0,
-  KEY idx_customers_email (email),
+  password_hash  VARCHAR(255) NULL,               -- bcrypt, NULL = khách cũ chưa tạo tài khoản
+  UNIQUE KEY uq_customers_email (email),          -- mỗi email chỉ một tài khoản
   KEY idx_customers_phone (phone)
 ) ENGINE=InnoDB;
 
@@ -88,9 +90,10 @@ CREATE TABLE bookings (
   start_date     DATE NOT NULL,
   end_date       DATE NOT NULL,
   location       VARCHAR(100) NOT NULL DEFAULT '',
+  delivery_address VARCHAR(255) NULL,             -- "ảnh chụp" địa chỉ giao xe lúc đặt, NULL = đơn cũ
   total          BIGINT UNSIGNED NOT NULL,
   status         ENUM('pending','confirmed','cancelled') NOT NULL DEFAULT 'pending',
-  payment_method VARCHAR(30) NULL,                -- chọn khi duyệt đơn
+  payment_method VARCHAR(30) NULL,                -- khách chọn khi đặt xe
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   approved_at    DATETIME NULL,
   CONSTRAINT fk_bookings_car FOREIGN KEY (car_id) REFERENCES cars(id)

@@ -100,12 +100,28 @@ function bearer_token() {
     return null;
 }
 
+// Quyền quản trị. Token của khách hàng cũng được ký bằng cùng một secret, nên BẮT BUỘC
+// phải kiểm tra role ở đây, nếu không khách đăng nhập sẽ gọi được cả API quản trị.
+// Token admin cũ (phát hành trước khi có đăng nhập khách) không có role -> coi là admin.
 function require_auth() {
     $token = bearer_token();
     if (!$token) fail("Chưa đăng nhập", 401);
     $admin = verify_token($token);
     if (!$admin) fail("Token không hợp lệ", 401);
+    if (($admin["role"] ?? "admin") !== "admin") fail("Không có quyền truy cập", 403);
     return $admin;
+}
+
+// Quyền khách hàng đã đăng nhập. Trả về cả dòng trong bảng customers.
+function require_customer() {
+    $token = bearer_token();
+    if (!$token) fail("Chưa đăng nhập", 401);
+    $payload = verify_token($token);
+    if (!$payload) fail("Token không hợp lệ", 401);
+    if (($payload["role"] ?? "") !== "customer") fail("Không có quyền truy cập", 403);
+    $customer = db_one("SELECT * FROM customers WHERE id = ?", [(int)($payload["id"] ?? 0)]);
+    if (!$customer) fail("Tài khoản không tồn tại", 401);
+    return $customer;
 }
 
 function method() {
@@ -145,6 +161,18 @@ function clean_str($value, $max = 200) {
     // Cắt theo ký tự UTF-8 (không dùng mbstring vì hosting có thể không bật)
     if (preg_match('/^.{0,' . (int)$max . '}/su', $value, $m)) return $m[0];
     return substr($value, 0, $max);
+}
+
+// Địa chỉ giao xe: gom khoảng trắng / xuống dòng thành một dấu cách, dài 10-255 ký tự và phải có chữ cái.
+// Quá dài thì báo lỗi chứ không cắt bớt: địa chỉ bị cắt là giao nhầm chỗ.
+function require_address($value) {
+    $address = trim(preg_replace('/\s+/u', " ", clean_str($value, 1000)) ?? "");
+    if ($address === "") fail("Vui lòng nhập địa chỉ giao xe");
+    if (!preg_match('/^.{10,}$/u', $address) || !preg_match('/\p{L}/u', $address)) {
+        fail("Địa chỉ giao xe chưa đủ cụ thể");
+    }
+    if (!preg_match('/^.{10,255}$/u', $address)) fail("Địa chỉ giao xe tối đa 255 ký tự");
+    return $address;
 }
 
 function valid_date($value) {

@@ -63,17 +63,19 @@ const EN_STATIC = {
     "action.refresh": "Refresh",
     "action.close": "Close",
     "action.cancel": "Cancel",
+    "cust.resetTitle": "Password reset",
     "action.save": "Save",
     "car.noImage": "No image",
     "car.imageUrl": "Image URL",
     "car.imageHint": "Paste an image URL starting with https:// (JPG, PNG, WEBP)",
     "car.clearImage": "Remove image",
     "car.color": "Car color (illustration when there is no photo)",
-    "approve.method": "Payment method *",
+    "approve.method": "Payment method",
     "approve.status": "Collection status",
     "approve.note": "Note / reference code (optional)",
     "approve.hint": "The transaction is recorded under Payments as soon as you approve. You can mark it as collected later.",
     "approve.submit": "Approve & record payment",
+    "pay.method": "Payment method *",
     "pay.status": "Transaction status",
     "pay.amount": "Amount (₫)",
     "pay.paidAt": "Collected at",
@@ -194,7 +196,10 @@ const STR = {
     markPaid: ["Xác nhận đã thu", "Mark as paid"],
     markPaidToast: ["Đã xác nhận thu tiền giao dịch {code}", "Transaction {code} marked as paid"],
     payByMethod: ["Theo hình thức thanh toán", "By payment method"],
-    paySince: ["Số liệu tính từ lúc admin duyệt đơn. Hình thức thanh toán do admin chọn khi duyệt. Doanh thu chỉ ghi nhận khi giao dịch được xác nhận đã thu.", "Figures start when a booking is approved. The payment method is chosen by the admin at approval. Revenue is only recognised once a payment is confirmed as collected."],
+    paySince: ["Số liệu tính từ lúc admin duyệt đơn. Hình thức thanh toán do khách chọn khi đặt xe. Doanh thu chỉ ghi nhận khi giao dịch được xác nhận đã thu.", "Figures start when a booking is approved. The payment method is chosen by the customer when booking. Revenue is only recognised once a payment is confirmed as collected."],
+    customerChoseMethod: ["Khách đã chọn khi đặt xe", "Chosen by the customer when booking"],
+    legacyNoMethod: ["Đơn cũ chưa có hình thức thanh toán — vui lòng chọn", "Older booking without a payment method — please choose one"],
+    chosenMethod: ["Hình thức khách chọn", "Customer's payment method"],
     paymentCol: ["Thanh toán", "Payment"],
     editPayment: ["Sửa giao dịch {code}", "Edit transaction {code}"],
     editPaymentBtn: ["Sửa thanh toán", "Edit payment"],
@@ -229,6 +234,8 @@ const STR = {
     pickup: ["Nhận xe", "Pick-up"],
     return: ["Trả xe", "Return"],
     location: ["Địa điểm", "Location"],
+    deliveryAddress: ["Địa chỉ giao xe", "Delivery address"],
+    noAddress: ["Đơn cũ, chưa có địa chỉ", "Older booking, no address"],
     createdAt: ["Ngày đặt", "Booked on"],
     call: ["Gọi khách", "Call"],
 
@@ -330,7 +337,20 @@ const STR = {
     versionSame: ["Bạn đang dùng bản mới nhất.", "You're on the latest version."],
     versionNew: ["Server đã có bản mới. Bấm \"Tải lại bản mới nhất\" để cập nhật.", "A newer version is on the server. Click \"Load latest version\" to update."],
     versionMissing: ["Không đọc được version.json trên server. Hãy chắc chắn đã upload đủ gói deploy.", "Couldn't read version.json on the server. Make sure the full deploy package was uploaded."],
-    loadLatest: ["Tải lại bản mới nhất", "Load latest version"]
+    loadLatest: ["Tải lại bản mới nhất", "Load latest version"],
+    accountCol: ["Tài khoản", "Account"],
+    resetPwd: ["Đặt lại mật khẩu", "Reset password"],
+    noAccount: ["Chưa tạo", "None"],
+    resetConfirmTitle: ["Đặt lại mật khẩu cho {name}?", "Reset password for {name}?"],
+    resetConfirmText: ["Mật khẩu cũ của khách sẽ ngừng hoạt động ngay lập tức. Hệ thống tạo một mật khẩu tạm để bạn đọc lại cho khách qua điện thoại.", "The customer's old password stops working immediately. A temporary password will be shown for you to read to them over the phone."],
+    resetConfirmOk: ["Đặt lại", "Reset"],
+    resetDoneFor: ["Mật khẩu tạm của {name}", "Temporary password for {name}"],
+    resetHint: ["Đọc mật khẩu này cho khách qua điện thoại. Mật khẩu chỉ hiện một lần, đóng popup là không xem lại được - nếu quên thì phải đặt lại lần nữa.", "Read this password to the customer over the phone. It is shown only once - once you close this popup it cannot be retrieved, you would have to reset again."],
+    copyBtn: ["Sao chép", "Copy"],
+    copied: ["Đã sao chép mật khẩu tạm", "Temporary password copied"],
+    copyFailed: ["Không sao chép được, hãy bôi đen và tự sao chép", "Couldn't copy - please select the text and copy it manually"],
+    resetOk: ["Đã đặt lại mật khẩu cho {name}", "Password reset for {name}"],
+    gotIt: ["Đã hiểu", "Got it"]
 };
 
 const SERVER_ERRORS_EN = {
@@ -375,7 +395,8 @@ const SERVER_ERRORS_EN = {
 
 const CITY_EN = { "Hà Nội": "Hanoi", "TP. Hồ Chí Minh": "Ho Chi Minh City", "Đà Nẵng": "Da Nang" };
 const METHOD_EN = { "Chuyển khoản": "Bank transfer", "Thẻ tín dụng": "Credit card", "Ví MoMo": "MoMo e-wallet", "Tiền mặt": "Cash", "COD": "Cash on delivery", "ZaloPay": "ZaloPay", "VNPay": "VNPay QR" };
-// Hình thức thanh toán admin chọn khi duyệt đơn (khớp với PAYMENT_METHODS ở api/_helpers.php)
+// Hình thức thanh toán (khớp với PAYMENT_METHODS ở api/_helpers.php). Khách chọn khi đặt xe;
+// admin chỉ dùng danh sách này khi sửa giao dịch hoặc duyệt đơn cũ chưa có hình thức
 const PAY_METHODS = [
     ["Tiền mặt", "cash"],
     ["Chuyển khoản", "bank"],
@@ -469,15 +490,23 @@ function setLang(next) {
 
 /* ================== Chế độ sáng / tối ================== */
 
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
 function setTheme(theme, persist = true) {
     const root = document.documentElement;
-    root.classList.add("theme-anim");
-    root.setAttribute("data-theme", theme);
-    $('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0e0d18" : "#5b3fd9");
-    if (persist) store(THEME_KEY, theme);
-    setTimeout(() => root.classList.remove("theme-anim"), 400);
-    // Biểu đồ cần vẽ lại để lấy màu theo giao diện mới
-    if (!$("#adminAppWrapper").classList.contains("hidden")) renderDashboard();
+    const apply = () => {
+        root.setAttribute("data-theme", theme);
+        $('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0e0d18" : "#5b3fd9");
+        if (persist) store(THEME_KEY, theme);
+        // Biểu đồ cần vẽ lại để lấy màu theo giao diện mới
+        if (!$("#adminAppWrapper").classList.contains("hidden")) renderDashboard();
+    };
+    // View Transitions: trình duyệt hòa tan ảnh chụp trang cũ/mới trên GPU -> không giật.
+    if (!document.startViewTransition || reducedMotion()) {
+        apply();
+        return;
+    }
+    document.startViewTransition(apply);
 }
 
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1021,6 +1050,8 @@ function openBookingDetail(id) {
             <div class="detail-row"><span>${esc(t("pickup"))}</span><strong>${esc(fmtDate(b.startDate))}</strong></div>
             <div class="detail-row"><span>${esc(t("return"))}</span><strong>${esc(fmtDate(b.endDate))} · ${esc(t("nDays", { n: nightCount(b.startDate, b.endDate) }))}</strong></div>
             <div class="detail-row"><span>${esc(t("location"))}</span><strong>${esc(city(b.location))}</strong></div>
+            <div class="detail-row"><span>${esc(t("deliveryAddress"))}</span>${b.deliveryAddress ? `<strong class="detail-address">${esc(b.deliveryAddress)}</strong>` : `<span class="muted">${esc(t("noAddress"))}</span>`}</div>
+            ${!pay && b.paymentMethod ? `<div class="detail-row"><span>${esc(t("chosenMethod"))}</span><strong><span class="method-chip">${icon(methodIcon(b.paymentMethod))}${esc(methodLabel(b.paymentMethod))}</span></strong></div>` : ""}
             ${pay ? `<div class="detail-row"><span>${esc(t("paymentCol"))}</span><strong><span class="method-chip">${icon(methodIcon(pay.method))}${esc(pay.method ? methodLabel(pay.method) : t("methodNone"))}</span> ${payBadge(pay.status)} <button class="link-btn" data-pay-edit="${Number(pay.id)}">${icon("edit")} ${esc(t("editPaymentBtn"))}</button></strong></div>` : ""}
             <div class="detail-row"><span>${esc(t("createdAt"))}</span><strong>${esc(fmtDateTime(b.createdAt))}</strong></div>
         </div>
@@ -1036,14 +1067,16 @@ function openBookingDetail(id) {
 
 /* ---------- Duyệt đơn + ghi nhận thanh toán ---------- */
 
-const approveState = { id: null, method: "", status: "pending" };
+// locked = true: đơn đã có hình thức khách chọn khi đặt -> admin chỉ xem, không đổi
+const approveState = { id: null, method: "", status: "pending", locked: false };
 
 function openApproveModal(id) {
     const b = bookings.find(x => Number(x.id) === Number(id));
     if (!b) return;
     if (!$("#bookingModal").classList.contains("hidden")) closeModal("bookingModal");
     approveState.id = b.id;
-    approveState.method = "";
+    approveState.method = b.paymentMethod || "";
+    approveState.locked = !!b.paymentMethod;
     approveState.status = "pending";
     $("#approveTitle").textContent = t("approveTitle", { id: String(b.id).slice(-5) });
     $("#approveSummary").innerHTML = `
@@ -1060,10 +1093,21 @@ function openApproveModal(id) {
 }
 
 function renderApproveControls() {
-    $("#approveMethods").innerHTML = PAY_METHODS.map(([m, ic]) => {
-        const on = m === approveState.method;
-        return `<button type="button" class="pay-method ${on ? "active" : ""}" role="radio" aria-checked="${on}" data-pay-method="${esc(m)}">${icon(ic)}<span>${esc(methodLabel(m))}</span></button>`;
-    }).join("");
+    const box = $("#approveMethods");
+    if (approveState.locked) {
+        // Khách đã chọn khi đặt xe: chỉ hiển thị, không cho đổi
+        box.classList.add("locked");
+        box.removeAttribute("role");
+        box.innerHTML = `<div class="pay-method active pay-chosen">${icon(methodIcon(approveState.method))}<span>${esc(methodLabel(approveState.method))}</span><small>${esc(t("customerChoseMethod"))}</small></div>`;
+    } else {
+        // Đơn cũ chưa có hình thức: admin chọn như trước
+        box.classList.remove("locked");
+        box.setAttribute("role", "radiogroup");
+        box.innerHTML = `<p class="pay-legacy-hint">${icon("alert")} ${esc(t("legacyNoMethod"))}</p>` + PAY_METHODS.map(([m, ic]) => {
+            const on = m === approveState.method;
+            return `<button type="button" class="pay-method ${on ? "active" : ""}" role="radio" aria-checked="${on}" data-pay-method="${esc(m)}">${icon(ic)}<span>${esc(methodLabel(m))}</span></button>`;
+        }).join("");
+    }
     $("#approveStatus").innerHTML = [["pending", t("payNotCollected"), "clock"], ["paid", t("payCollected"), "check"]].map(([v, label, ic]) => {
         const on = v === approveState.status;
         return `<button type="button" class="seg-btn ${on ? "active" : ""}" role="radio" aria-checked="${on}" data-pay-status="${v}">${icon(ic)} ${esc(label)}</button>`;
@@ -1095,9 +1139,10 @@ async function submitApprove(e) {
     try {
         const { payment, ...updated } = await api(`/api/orders.php?id=${Number(b.id)}`, {
             method: "PATCH",
+            // Server luôn dùng hình thức khách đã chọn; chỉ gửi paymentMethod cho đơn cũ chưa có
             body: JSON.stringify({
                 status: "confirmed",
-                paymentMethod: approveState.method,
+                ...(approveState.locked ? {} : { paymentMethod: approveState.method }),
                 paymentStatus: approveState.status,
                 paymentNote: $("#approveNote").value.trim()
             })
@@ -1528,16 +1573,19 @@ function renderCustomers() {
         <div class="panel">
             <div class="table-scroll">
                 ${list.length ? `<table>
-                    <thead><tr><th>${esc(t("rankCol"))}</th><th>${esc(t("customer"))}</th><th>${esc(t("phone"))}</th><th>${esc(t("joined"))}</th><th>${esc(t("bookingsCount"))}</th><th>${esc(t("spent"))}</th><th>${esc(t("tier"))}</th></tr></thead>
+                    <thead><tr><th>${esc(t("rankCol"))}</th><th>${esc(t("customer"))}</th><th>${esc(t("phone"))}</th><th>${esc(t("joined"))}</th><th>${esc(t("bookingsCount"))}</th><th>${esc(t("spent"))}</th><th>${esc(t("tier"))}</th><th>${esc(t("accountCol"))}</th></tr></thead>
                     <tbody>${list.map(c => `
                         <tr>
                             <td>${rankBadge(c.rank)}</td>
                             <td><div class="cell-user"><span class="avatar round">${esc(initials(c.name))}</span><div><span class="cell-main">${esc(c.name)}</span><span class="cell-sub">${esc(c.email)}</span></div></div></td>
-                            <td>${esc(c.phone || "—")}</td>
+                            <td><span class="cell-main">${esc(c.phone || "—")}</span>${c.address ? `<span class="cell-sub cell-address" title="${esc(c.address)}">${esc(c.address)}</span>` : ""}</td>
                             <td>${esc(fmtDate(c.joinedAt))}</td>
                             <td><strong>${Number(c.totalBookings) || 0}</strong></td>
                             <td><span class="money">${esc(money(c.totalSpent))}</span><span class="spend-bar tier-${esc(c.tier)}"><span style="width:${tierProgress(c.totalSpent)}%"></span></span></td>
                             <td><span class="tier ${esc(c.tier)}">${icon("star")} ${esc(statusLabel(c.tier))}</span></td>
+                            <td>${c.hasAccount
+                                ? `<button class="act" data-reset-pwd="${Number(c.id)}">${icon("key-round")} ${esc(t("resetPwd"))}</button>`
+                                : `<span class="muted">${esc(t("noAccount"))}</span>`}</td>
                         </tr>`).join("")}</tbody>
                 </table>` : emptyState("users", t("noCustomers"))}
             </div>
@@ -1547,6 +1595,57 @@ function renderCustomers() {
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);
     }
+}
+
+/* ================== Đặt lại mật khẩu khách hàng ================== */
+
+// Khách quên mật khẩu thì gọi hotline, admin bấm nút này rồi đọc mật khẩu tạm cho khách.
+// Hosting miễn phí chặn gửi mail nên không làm link đặt lại qua email.
+async function resetCustomerPassword(id) {
+    const customer = customers.find(c => Number(c.id) === id);
+    if (!customer) return;
+
+    const ok = await confirmDialog({
+        title: t("resetConfirmTitle", { name: customer.name }),
+        text: t("resetConfirmText"),
+        okText: t("resetConfirmOk"),
+        danger: true
+    });
+    if (!ok) return;
+
+    try {
+        const res = await api(`/api/users.php?action=reset-password&id=${id}`, { method: "POST" });
+        showTempPassword(res);
+        showToast(t("resetOk", { name: res.name }), "success");
+    } catch (err) {
+        showToast(err.message, "error");
+    }
+}
+
+function showTempPassword(res) {
+    $("#resetPwdBody").innerHTML = `
+        <p class="reset-pwd-for">${esc(t("resetDoneFor", { name: res.name }))}</p>
+        <div class="reset-pwd-box">
+            <code id="tempPwdValue">${esc(res.tempPassword)}</code>
+            <button type="button" class="btn btn-outline" id="copyTempPwd">${icon("clipboard")} ${esc(t("copyBtn"))}</button>
+        </div>
+        <p class="reset-pwd-hint">${icon("alert")} <span>${esc(t("resetHint"))}</span></p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-primary" id="resetPwdDone">${esc(t("gotIt"))}</button>
+        </div>`;
+
+    // Nút nằm trong nội dung dựng bằng JS nên phải tự gắn sự kiện:
+    // handler [data-close] chung chỉ chạy một lần lúc khởi động trang.
+    $("#resetPwdDone").onclick = () => closeModal("resetPwdModal");
+    $("#copyTempPwd").onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(res.tempPassword);
+            showToast(t("copied"), "success");
+        } catch (_) {
+            showToast(t("copyFailed"), "error");
+        }
+    };
+    openModal("resetPwdModal");
 }
 
 /* ================== Thanh toán ================== */
@@ -1973,7 +2072,7 @@ function bindEvents() {
     // Duyệt đơn: chọn hình thức thanh toán và tình trạng thu tiền
     $("#approveMethods").addEventListener("click", e => {
         const btn = e.target.closest("[data-pay-method]");
-        if (!btn) return;
+        if (!btn || approveState.locked) return;
         approveState.method = btn.dataset.payMethod;
         renderApproveControls();
     });
@@ -2028,7 +2127,7 @@ function bindEvents() {
 
     // Ủy quyền sự kiện cho nội dung render động
     document.addEventListener("click", e => {
-        const el = e.target.closest("[data-go], [data-act], [data-detail], .tab, [data-car-edit], [data-car-delete], [data-maint], [data-maint-delete], [data-admin-delete], [data-pay-paid], [data-pay-edit], #addCarBtn, #addMaintBtn, #exportBookings, #exportPayments, #exportCustomers");
+        const el = e.target.closest("[data-go], [data-act], [data-detail], .tab, [data-car-edit], [data-car-delete], [data-maint], [data-maint-delete], [data-admin-delete], [data-pay-paid], [data-pay-edit], [data-reset-pwd], #addCarBtn, #addMaintBtn, #exportBookings, #exportPayments, #exportCustomers");
         if (!el) return;
 
         if (el.matches(".tab")) {
@@ -2057,12 +2156,13 @@ function bindEvents() {
         if (el.dataset.adminDelete) { deleteAdmin(Number(el.dataset.adminDelete)); return; }
         if (el.dataset.payPaid) { markPaymentPaid(Number(el.dataset.payPaid)); return; }
         if (el.dataset.payEdit) { openPaymentModal(Number(el.dataset.payEdit)); return; }
+        if (el.dataset.resetPwd) { resetCustomerPassword(Number(el.dataset.resetPwd)); return; }
         if (el.id === "addCarBtn") return openCarModal();
         if (el.id === "addMaintBtn") return openMaintModal();
         if (el.id === "exportBookings") {
             return downloadCsv("godrive-bookings.csv", [
-                [t("code"), t("customer"), "Email", t("phone"), t("car"), t("pickup"), t("return"), t("total"), t("status")],
-                ...bookings.map(b => [b.id, b.customerName, b.customerEmail || "", b.customerPhone || "", b.carName, b.startDate, b.endDate, b.total, statusLabel(b.status)])
+                [t("code"), t("customer"), "Email", t("phone"), t("car"), t("pickup"), t("return"), t("location"), t("deliveryAddress"), t("total"), t("status")],
+                ...bookings.map(b => [b.id, b.customerName, b.customerEmail || "", b.customerPhone || "", b.carName, b.startDate, b.endDate, b.location || "", b.deliveryAddress || "", b.total, statusLabel(b.status)])
             ]);
         }
         if (el.id === "exportPayments") {
@@ -2073,8 +2173,8 @@ function bindEvents() {
         }
         if (el.id === "exportCustomers") {
             return downloadCsv("godrive-customers.csv", [
-                [t("rankCol"), t("customer"), "Email", t("phone"), t("joined"), t("bookingsCount"), t("spent"), t("tier")],
-                ...rankedCustomers().map(c => [c.rank, c.name, c.email, c.phone || "", c.joinedAt, c.totalBookings || 0, c.totalSpent, statusLabel(c.tier)])
+                [t("rankCol"), t("customer"), "Email", t("phone"), t("deliveryAddress"), t("joined"), t("bookingsCount"), t("spent"), t("tier")],
+                ...rankedCustomers().map(c => [c.rank, c.name, c.email, c.phone || "", c.address || "", c.joinedAt, c.totalBookings || 0, c.totalSpent, statusLabel(c.tier)])
             ]);
         }
     });

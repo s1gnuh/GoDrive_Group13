@@ -27,6 +27,27 @@ T::test("duyệt đơn: tạo giao dịch, đóng mốc duyệt, cộng tiền c
     T::eq((int)T::val("SELECT COUNT(*) FROM payments WHERE booking_id = 100"), 1, "chỉ 1 giao dịch");
 });
 
+T::test("duyệt đơn dùng hình thức KHÁCH đã chọn khi đặt, admin không đổi được", function () {
+    T::seed();
+    $tok = T::login();
+    $id = T::code(book([
+        "customerName" => "Khách Chọn", "customerPhone" => "0977000111",
+        "carId" => 4, "startDate" => date("Y-m-d", strtotime("+50 days")), "endDate" => date("Y-m-d", strtotime("+52 days")),
+        "location" => "Đà Nẵng", "deliveryAddress" => "5 Bạch Đằng, Hải Châu, Đà Nẵng", "paymentMethod" => "ZaloPay"]), 200)["json"]["id"];
+
+    // Không gửi paymentMethod: lấy hình thức khách đã chọn
+    $r = T::code(T::req("PATCH", "/api/orders.php?id=$id", ["status" => "confirmed"], $tok), 200)["json"];
+    T::eq($r["paymentMethod"], "ZaloPay", "đơn giữ hình thức khách chọn");
+    T::eq($r["payment"]["method"], "ZaloPay", "giao dịch dùng hình thức khách chọn");
+    T::eq($r["payment"]["amount"], 2 * 650000, "số tiền = tổng tiền đơn");
+
+    // Admin gửi hình thức khác: bị bỏ qua, vẫn theo khách
+    T::code(T::req("PATCH", "/api/orders.php?id=$id", ["status" => "pending"], $tok), 200);
+    $r = T::code(T::req("PATCH", "/api/orders.php?id=$id", ["status" => "confirmed", "paymentMethod" => "Tiền mặt"], $tok), 200)["json"];
+    T::eq($r["payment"]["method"], "ZaloPay", "admin không ghi đè được lựa chọn của khách");
+    T::eq((int)T::val("SELECT COUNT(*) FROM payments WHERE booking_id = ? AND status IN ('pending','paid')", [$id]), 1, "chỉ 1 giao dịch còn hiệu lực");
+});
+
 T::test("duyệt kèm paymentStatus=paid thì tự đóng mốc thu tiền", function () {
     T::seed();
     $tok = T::login();
@@ -57,7 +78,7 @@ T::test("duyệt lại đơn ĐÃ HỦY: dùng lại giao dịch chờ thu, khô
     $r = T::code(T::req("PATCH", "/api/orders.php?id=104",
         ["status" => "confirmed", "paymentMethod" => "VNPay"], $tok), 200)["json"];
     T::eq($r["payment"]["id"], 9004, "tái sử dụng giao dịch cũ");
-    T::eq($r["payment"]["method"], "VNPay", "cập nhật hình thức mới");
+    T::eq($r["payment"]["method"], "Ví MoMo", "giữ hình thức đã lưu trong đơn, không theo paymentMethod admin gửi");
     T::eq((int)T::val("SELECT COUNT(*) FROM payments WHERE booking_id = 104"), 1);
     T::eq((int)T::val("SELECT amount_edited FROM payments WHERE id = 9004"), 0, "cờ sửa tay được xóa");
 });

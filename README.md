@@ -4,7 +4,7 @@
 
 ### Self-drive car rental platform: customer site + admin dashboard
 
-**Book in 30 seconds · No account needed · Transparent pricing**
+**Book in 30 seconds · Membership tiers · Transparent pricing**
 
 [![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)](#-tech-stack)
@@ -46,7 +46,7 @@
 
 GoDrive simulates the complete workflow of a small car rental business:
 
-1. A customer browses the fleet, picks dates and books a car **without creating an account**.
+1. A customer browses the fleet, picks dates and books a car after **signing in** (email + password, no email confirmation), choosing a **payment method**.
 2. An admin reviews the booking and **approves it, choosing the payment method** at the same time.
 3. Once the payment is **confirmed as collected**, it counts toward revenue, and the customer's spending moves them up the **membership tiers**.
 
@@ -113,8 +113,9 @@ Everything runs on **plain HTML, CSS, JavaScript and PHP 8**, with data in **MyS
 |---|---|
 | **Browse** | Filter by body type (Sedan / SUV / Hatchback), brand and city; sort by price or popularity; brand marquee and city cards as shortcuts |
 | **Car presentation** | Photos or generated SVG illustrations matching body type and paint colour; details popup with specs, inclusions and similar cars |
-| **Booking** | No account; live total (daily rate × days); input rules (name: letters only, phone: 9–10 digits); double bookings blocked; max 90 days |
-| **Tracking** | Look up bookings with just the email used to book; see booking and **payment status** plus **membership tier** and total rented |
+| **Booking** | Sign-in required; customer picks the payment method (non-cash methods show an illustrative, non-scannable QR); live total (daily rate × days); input rules (name: letters only, phone: 9–10 digits); double bookings blocked; max 90 days |
+| **Delivery address** | Required when booking; saved to the account after a successful booking, pre-filled next time, and editable by the customer in **My bookings**. Each booking keeps its own copy |
+| **My bookings** | Signed-in customers see only their own bookings: booking and **payment status** plus **membership tier** and total rented |
 | **Experience** | Vietnamese ↔ English, light ↔ dark (follows the OS on first visit), mobile-first layout, user guide popup, one-click "load latest version" |
 
 ### Admin dashboard (`/admin`)
@@ -247,9 +248,9 @@ Connection details (host, user, password, database) live in `api/_config.php`. T
 3. Pick the location and dates (up to 90 days), check the **Total**, then **Confirm booking**.
 4. Note the **booking code**. The booking stays **Pending** until it is approved.
 
-### Track a booking
+### See your bookings
 
-Click **Track booking**, enter the email you used, and you'll see each booking's status, payment status (method · paid / not paid / refunded), your membership tier and total rented.
+Sign in and click **My bookings** to see each booking's status, payment status (method · paid / not paid / refunded), your membership tier and total rented.
 
 ---
 
@@ -325,7 +326,8 @@ The script stamps a new version into `version.json` and the HTML `?v=` links, th
 │   ├── _models.php       # Turns table rows into the JSON the frontend expects
 │   ├── login.php         # Sign-in, password, admin accounts
 │   ├── products.php      # Cars and fleet management
-│   ├── orders.php        # Bookings, lookup, approve/cancel/hand over
+│   ├── auth.php          # Customer sign-up / sign-in
+│   ├── orders.php        # Bookings, my bookings, approve/cancel/hand over
 │   └── users.php         # Customers, payments, maintenance
 ├── database/             # schema.sql + sample-data importer (blocked from web access)
 ├── data/                 # Sample JSON data + token signing key (blocked from web access)
@@ -370,8 +372,12 @@ All endpoints return JSON. Protected endpoints read `Authorization: Bearer <toke
 | `api/products.php` | GET | List cars | — |
 | `api/products.php` | POST · PUT · DELETE | Add, edit, delete a car | ✔ |
 | `api/products.php?action=status&id=` | PATCH | Change car status | ✔ |
-| `api/orders.php` | POST | Create a booking | — |
-| `api/orders.php?action=lookup&email=` | GET | Bookings, payment status and tier for an email | — |
+| `api/auth.php?action=register` · `login` | POST | Customer sign-up / sign-in | — |
+| `api/auth.php?action=me` | GET | Current customer | Customer |
+| `api/auth.php?action=address` | PATCH | Change the saved delivery address (empty = remove) | Customer |
+| `api/orders.php` | POST | Create a booking (`paymentMethod`, `deliveryAddress` required) | Customer |
+| `api/orders.php?action=lookup` | GET | The signed-in customer's bookings, payment status and tier | Customer |
+| `api/users.php?action=reset-password&id=` | POST | Issue a temporary password for a customer | ✔ |
 | `api/orders.php` | GET | List all bookings | ✔ |
 | `api/orders.php?id=` | PATCH | Approve (`status`, `paymentMethod`, `paymentStatus`, `paymentNote`) or cancel | ✔ |
 | `api/orders.php?action=mark-rented&id=` | PATCH | Hand over the car | ✔ |
@@ -393,7 +399,7 @@ All endpoints return JSON. Protected endpoints read `Authorization: Bearer <toke
 - **SQL injection:** every value goes through a prepared statement (`?`); only column names taken from fixed PHP arrays are ever concatenated into SQL.
 - **Concurrency:** multi-step operations (approve, cancel, delete admin) run inside a transaction with `SELECT … FOR UPDATE`, so double bookings and deleting the last admin are impossible.
 - **Data protection:** `data/`, `database/`, dotfiles and PHP outside `/api` are blocked by `.htaccess` (hosting) and `router.php` (local). SQL errors go to the server log only; the browser gets a generic message.
-- **Privacy note:** booking lookup uses the email only, so anyone who knows an email can see its bookings. Add email verification before using this beyond a demo.
+- **Privacy note:** customers only see their own bookings, but sign-up does not confirm the email. Anyone can register an email that booked before accounts existed and see those old bookings. Add email verification before using this beyond a demo.
 
 ---
 
@@ -441,7 +447,7 @@ Switch the transfer type to **Binary**, or upload the zip through the hosting Fi
 
 ## 🗺️ Roadmap
 
-- [ ] Email verification code for booking lookup
+- [ ] Email verification at sign-up
 - [ ] Online payment sandbox (VNPay / MoMo) and deposits
 - [ ] Email notifications when a booking is approved
 - [ ] Availability calendar per car and a fleet timeline for admins

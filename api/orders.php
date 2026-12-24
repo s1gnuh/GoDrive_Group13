@@ -5,10 +5,10 @@ $method = method();
 $action = action();
 
 if ($method === "GET" && $action === "lookup") {
-    // Tra cứu theo email đã dùng khi đặt (collation _ci -> không phân biệt hoa thường)
-    $email = strtolower(clean_str($_GET["email"] ?? "", 150));
-    if ($email === "") fail("Vui lòng nhập email đã dùng khi đặt");
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail("Email không hợp lệ");
+    // Chỉ xem được đơn của CHÍNH MÌNH. Trước đây chỉ cần biết email là xem được đơn người khác,
+    // nay đặt xe bắt buộc đăng nhập nên lấy email thẳng từ tài khoản, không nhận từ URL.
+    $account = require_customer();
+    $email = $account["email"];
 
     $result = array_map("booking_out",
         db_all("SELECT * FROM bookings WHERE customer_email = ? ORDER BY id DESC", [$email]));
@@ -34,25 +34,20 @@ if ($method === "GET" && $action === "lookup") {
         unset($r);
     }
 
-    // Thông tin hạng thành viên: chỉ trả về khi email đã khớp ít nhất một đơn
+    // Hạng thành viên của chính tài khoản đang đăng nhập (luôn trả về, kể cả khi chưa có đơn nào)
     $member = null;
-    if ($result) {
-        $found = customer_find($email, "");
-        if ($found) {
-            $ranked = customers_ranked();
-            foreach ($ranked as $c) {
-                if ($c["id"] !== (int)$found["id"]) continue;
-                $member = [
-                    "name" => $c["name"],
-                    "totalSpent" => $c["totalSpent"],
-                    "totalBookings" => $c["totalBookings"],
-                    "tier" => $c["tier"],
-                    "rank" => $c["rank"],
-                    "totalCustomers" => count($ranked)
-                ];
-                break;
-            }
-        }
+    $ranked = customers_ranked();
+    foreach ($ranked as $c) {
+        if ($c["id"] !== (int)$account["id"]) continue;
+        $member = [
+            "name" => $c["name"],
+            "totalSpent" => $c["totalSpent"],
+            "totalBookings" => $c["totalBookings"],
+            "tier" => $c["tier"],
+            "rank" => $c["rank"],
+            "totalCustomers" => count($ranked)
+        ];
+        break;
     }
     respond(["bookings" => $result, "member" => $member]);
 }
@@ -63,27 +58,34 @@ if ($method === "GET") {
 }
 
 if ($method === "POST" && $action === "") {
+    // Đặt xe BẮT BUỘC đăng nhập: mỗi đơn luôn gắn với một tài khoản có thật.
+    $account = require_customer();
     $body = body_json();
     $customerName = preg_replace('/\s+/u', " ", clean_str($body["customerName"] ?? "", 100));
-    $customerEmail = clean_str($body["customerEmail"] ?? "", 150);
     $customerPhone = clean_str($body["customerPhone"] ?? "", 20);
+    // Email lấy thẳng từ tài khoản, không nhận từ client -> không thể đặt đơn mang tên người khác
+    $customerEmail = $account["email"];
     $carId = (int)($body["carId"] ?? 0);
     $startDate = $body["startDate"] ?? "";
     $endDate = $body["endDate"] ?? "";
     $location = clean_str($body["location"] ?? "", 100);
+    $payMethod = $body["paymentMethod"] ?? "";
 
-    if (!$customerName || !$customerEmail || !$customerPhone || !$carId || !$startDate || !$endDate) {
+    if (!$customerName || !$customerPhone || !$carId || !$startDate || !$endDate) {
         fail("Thiếu thông tin đặt xe");
     }
-    if (!filter_var($customerEmail, FILTER_VALIDATE_EMAIL)) fail("Email không hợp lệ");
+    // Khách tự chọn hình thức thanh toán khi đặt; admin chỉ xác nhận lúc duyệt đơn
+    if ($payMethod === "") fail("Vui lòng chọn hình thức thanh toán");
+    require_enum($payMethod, PAYMENT_METHODS, "Hình thức thanh toán");
     if (!valid_name($customerName)) fail("Họ tên chỉ được chứa chữ cái");
     if (!valid_phone($customerPhone)) fail("Số điện thoại chỉ được gồm 9-10 chữ số");
+    $address = require_address($body["deliveryAddress"] ?? "");
     if (!valid_date($startDate) || !valid_date($endDate)) fail("Ngày không hợp lệ");
     if ($startDate < date("Y-m-d")) fail("Ngày nhận xe không được ở quá khứ");
     if ($endDate <= $startDate) fail("Ngày trả xe phải sau ngày nhận xe");
     if ((strtotime($endDate) - strtotime($startDate)) / 86400 > 90) fail("Thời gian thuê tối đa 90 ngày");
 
-    $bookingId = db_tx(function () use ($customerName, $customerEmail, $customerPhone, $carId, $startDate, $endDate, $location) {
+    $bookingId = db_tx(function () use ($customerName, $customerEmail, $customerPhone, $carId, $startDate, $endDate, $location, $address, $payMethod, $account) {
         // FOR UPDATE khóa dòng xe này tới khi transaction kết thúc:
         // 2 người cùng đặt 1 xe cùng lúc sẽ phải xếp hàng, nên không thể cùng lọt qua bước kiểm tra trùng lịch
         $car = db_one("SELECT * FROM cars WHERE id = ? FOR UPDATE", [$carId]);
@@ -102,21 +104,18 @@ if ($method === "POST" && $action === "") {
 
         $id = db_insert(
             "INSERT INTO bookings (customer_name, customer_email, customer_phone, car_id, car_name,
-                                   start_date, end_date, location, total)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                   start_date, end_date, location, delivery_address, total, payment_method)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [$customerName, $customerEmail, $customerPhone, $carId, $car["name"],
-             $startDate, $endDate, $location !== "" ? $location : $car["location"], $total]
+             $startDate, $endDate, $location !== "" ? $location : $car["location"], $address, $total, $payMethod]
         );
 
-        // Đếm số đơn ngay khi đặt; tiền thuê chỉ được cộng khi admin xác nhận đơn (xem phần PATCH)
-        $customer = customer_find($customerEmail, $customerPhone);
-        if ($customer) {
-            db_exec("UPDATE customers SET total_bookings = total_bookings + 1 WHERE id = ?", [$customer["id"]]);
-        } else {
-            db_insert("INSERT INTO customers (name, email, phone, joined_at, total_bookings, total_spent)
-                       VALUES (?, ?, ?, CURDATE(), 1, 0)",
-                      [$customerName, $customerEmail, $customerPhone]);
-        }
+        // Đếm số đơn ngay khi đặt; tiền thuê chỉ được cộng khi admin xác nhận đơn (xem phần PATCH).
+        // Gắn thẳng theo id tài khoản, không phải dò lại theo email/số điện thoại như trước.
+        // Đặt thành công thì địa chỉ giao xe được lưu vào tài khoản để điền sẵn cho lần sau
+        // (cùng transaction: đơn không tạo được thì địa chỉ cũng không đổi).
+        db_exec("UPDATE customers SET total_bookings = total_bookings + 1, address = ? WHERE id = ?",
+            [$address, $account["id"]]);
         return $id;
     });
 
@@ -148,10 +147,13 @@ if ($method === "PATCH") {
         $oldStatus = $booking["status"];
         $total = (int)$booking["total"];
 
-        // Duyệt đơn: admin bắt buộc chọn hình thức thanh toán, giao dịch được ghi nhận từ thời điểm này
+        // Duyệt đơn: dùng hình thức thanh toán khách đã chọn khi đặt; giao dịch được ghi nhận từ thời điểm này.
+        // Đơn cũ (đặt trước khi khách tự chọn) chưa có hình thức -> admin phải gửi kèm paymentMethod
         $approving = $status === "confirmed" && $oldStatus !== "confirmed";
         if ($approving) {
-            $payMethod = require_enum($data["paymentMethod"] ?? "", PAYMENT_METHODS, "Hình thức thanh toán");
+            $payMethod = (string)($booking["payment_method"] ?? "");
+            if ($payMethod === "") $payMethod = $data["paymentMethod"] ?? "";
+            require_enum($payMethod, PAYMENT_METHODS, "Hình thức thanh toán");
             $payStatus = require_enum($data["paymentStatus"] ?? "pending", ["pending", "paid"], "Trạng thái thanh toán");
             $payNote = clean_str($data["paymentNote"] ?? "", 120);
             db_exec("UPDATE bookings SET status = ?, payment_method = ?, approved_at = NOW() WHERE id = ?",

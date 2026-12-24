@@ -34,11 +34,12 @@ function booking_out($r) {
         "startDate"     => $r["start_date"],
         "endDate"       => $r["end_date"],
         "location"      => $r["location"],
+        "deliveryAddress" => $r["delivery_address"] ?? "",   // đơn cũ chưa có -> chuỗi rỗng
         "total"         => (int)$r["total"],
         "status"        => $r["status"],
         "createdAt"     => fmt_iso($r["created_at"]),
     ];
-    // Hai trường này chỉ có sau khi đơn được duyệt (giống bản cũ)
+    // paymentMethod: khách chọn khi đặt (đơn cũ có thể chưa có); approvedAt: chỉ có sau khi duyệt
     if ($r["payment_method"] !== null) $out["paymentMethod"] = $r["payment_method"];
     if ($r["approved_at"] !== null) $out["approvedAt"] = fmt_iso($r["approved_at"]);
     return $out;
@@ -107,10 +108,13 @@ function customer_out($r) {
         "name"          => $r["name"],
         "email"         => $r["email"],
         "phone"         => $r["phone"],
+        "address"       => $r["address"] ?? "",
         "joinedAt"      => $r["joined_at"],
         "totalBookings" => (int)$r["total_bookings"],
         "totalSpent"    => (int)$r["total_spent"],
         "tier"          => customer_tier($r["total_spent"]),   // tính, không lưu
+        // Có mật khẩu = đã tạo tài khoản. Admin chỉ đặt lại mật khẩu được cho khách đã có tài khoản.
+        "hasAccount"    => ($r["password_hash"] ?? null) !== null,
     ];
     if (isset($r["rank_no"])) $out["rank"] = (int)$r["rank_no"];
     return $out;

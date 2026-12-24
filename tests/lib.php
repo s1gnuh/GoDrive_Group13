@@ -276,6 +276,24 @@ class T
         return $r["json"]["token"] ?? null;
     }
 
+    // Token của một KHÁCH HÀNG đã đăng ký. Khách chưa có trong bảng customers thì được tạo luôn
+    // (mật khẩu "matkhau123"), nên gọi được ngay sau T::seed().
+    public static function customer($email = "kiem.thu@example.com")
+    {
+        static $hash = null;
+        $hash = $hash ?? password_hash("matkhau123", PASSWORD_BCRYPT);
+        $id = self::val("SELECT id FROM customers WHERE email = ?", [$email]);
+        if ($id === false) {
+            self::exec("INSERT INTO customers (name, email, phone, joined_at, password_hash)
+                        VALUES ('Nguyễn Văn Kiểm', ?, '0987654321', CURDATE(), ?)", [$email, $hash]);
+            $id = self::$pdo->lastInsertId();
+        }
+        // Tự ký giống make_token() ở api/_helpers.php; đăng nhập qua HTTP có nhóm test riêng (08-customer.php)
+        $b64 = fn($s) => rtrim(strtr(base64_encode($s), "+/", "-_"), "=");
+        $body = $b64(json_encode(["id" => (int)$id, "email" => $email, "role" => "customer", "exp" => time() + 3600]));
+        return $body . "." . $b64(hash_hmac("sha256", $body, str_repeat("test-secret-", 4), true));
+    }
+
     // ---------------- Truy vấn DB để kiểm chứng ----------------
 
     public static function val($sql, $params = [])

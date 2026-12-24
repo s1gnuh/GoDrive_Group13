@@ -88,7 +88,7 @@ T::test("phương thức không hỗ trợ trả 405", function () {
 });
 
 T::test("thân JSON hỏng được coi như rỗng, không gây lỗi 500", function () {
-    $r = T::req("POST", "/api/orders.php", "{khong-phai-json");
+    $r = T::req("POST", "/api/orders.php", "{khong-phai-json", T::customer());
     T::err($r, 400, "Thiếu thông tin");
     $r2 = T::req("POST", "/api/login.php", "[]");
     T::err($r2, 400, "Thiếu thông tin");

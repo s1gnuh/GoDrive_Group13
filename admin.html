@@ -11,8 +11,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <meta name="app-version" content="2026.10.10-1033" />
-    <link rel="stylesheet" href="/css/admin.css?v=2026.10.10-1033" />
+    <meta name="app-version" content="2026.12.24-2229" />
+    <link rel="stylesheet" href="/css/admin.css?v=2026.12.24-2229" />
     <script>
         // Áp dụng chế độ sáng/tối trước khi trang hiển thị để tránh nháy màu
         (function () {
@@ -20,6 +20,8 @@
             try { t = localStorage.getItem("godrive_theme"); } catch (e) { }
             if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
             document.documentElement.setAttribute("data-theme", t);
+            // Trình duyệt chưa có View Transitions -> dùng cách chuyển màu dự phòng ở <body>
+            if (!document.startViewTransition) document.documentElement.classList.add("no-vt");
         })();
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -300,7 +302,7 @@
             </div>
             <form id="approveForm" novalidate>
                 <div id="approveSummary"></div>
-                <p class="form-section-title" data-i18n="approve.method">Hình thức thanh toán *</p>
+                <p class="form-section-title" data-i18n="approve.method">Hình thức thanh toán</p>
                 <div class="pay-methods" id="approveMethods" role="radiogroup"></div>
                 <p class="form-section-title" data-i18n="approve.status">Tình trạng thu tiền</p>
                 <div class="seg" id="approveStatus" role="radiogroup"></div>
@@ -322,7 +324,7 @@
             </div>
             <form id="paymentForm" novalidate>
                 <div id="paymentSummary"></div>
-                <p class="form-section-title" data-i18n="approve.method">Hình thức thanh toán *</p>
+                <p class="form-section-title" data-i18n="pay.method">Hình thức thanh toán *</p>
                 <div class="pay-methods" id="paymentMethods" role="radiogroup"></div>
                 <p class="form-section-title" data-i18n="pay.status">Trạng thái giao dịch</p>
                 <div class="seg seg-3" id="paymentStatus" role="radiogroup"></div>
@@ -356,6 +358,16 @@
                     <button class="btn btn-primary" type="submit" id="pwdSaveBtn"><span data-i18n="pwd.save">Cập nhật mật khẩu</span></button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="resetPwdModal" role="dialog" aria-modal="true" aria-labelledby="resetPwdTitle">
+        <div class="modal-box modal-sm">
+            <div class="modal-head">
+                <h2 id="resetPwdTitle" data-i18n="cust.resetTitle">Đã đặt lại mật khẩu</h2>
+                <button class="icon-btn ghost" data-close="resetPwdModal" data-i18n-aria="action.close" aria-label="Đóng"><svg class="i"><use href="#i-x" /></svg></button>
+            </div>
+            <div id="resetPwdBody"></div>
         </div>
     </div>
 
@@ -404,8 +416,8 @@
         </div>
     </div>
 
-    <script src="/js/car-art.js?v=2026.10.10-1033"></script>
-    <script src="/js/admin.js?v=2026.10.10-1033"></script>
+    <script src="/js/car-art.js?v=2026.12.24-2229"></script>
+    <script src="/js/admin.js?v=2026.12.24-2229"></script>
 </body>
 
 </html>

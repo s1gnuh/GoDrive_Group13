@@ -49,8 +49,10 @@ T::test("đăng nhập và tra cứu không bị vượt qua bằng SQL injectio
         T::truthy($r["code"] === 401, "username \"$u\" phải bị từ chối, nhận " . $r["code"]);
         T::truthy(!isset($r["json"]["token"]), "không được cấp token cho \"$u\"");
     }
-    $r = T::req("GET", "/api/orders.php?action=lookup&email=" . rawurlencode("a' OR '1'='1"));
-    T::eq($r["code"], 400, "email tấn công bị chặn ngay ở bước kiểm tra định dạng");
+    foreach (["a' OR '1'='1", "mot@example.com' -- "] as $e) {
+        $r = T::req("POST", "/api/auth.php?action=login", ["email" => $e, "password" => "saibet"]);
+        T::eq($r["code"], 401, "khách đăng nhập bằng email \"$e\" phải bị từ chối");
+    }
     T::eq((int)T::val("SELECT COUNT(*) FROM admins"), 1);
 });
 
@@ -131,7 +133,7 @@ T::test("API đặt xe thực sự chờ khóa dòng của chiếc xe đó", fun
     $hold->query("SELECT * FROM cars WHERE id = 1 FOR UPDATE")->fetch();
 
     T::$timeout = 3;
-    $r = T::req("POST", "/api/orders.php", bk(["startDate" => d(140), "endDate" => d(142)]));
+    $r = book(bk(["startDate" => d(140), "endDate" => d(142)]));
     T::$timeout = 25;
     T::eq($r["code"], 0, "request phải bị treo vì đang chờ khóa (0 = hết thời gian chờ phía client)");
     T::eq((int)T::val("SELECT COUNT(*) FROM bookings WHERE start_date = ?", [d(140)]), 0, "chưa ghi gì khi còn bị khóa");
@@ -147,7 +149,7 @@ T::test("API đặt xe thực sự chờ khóa dòng của chiếc xe đó", fun
 
 T::test("gửi song song nhiều đơn giống hệt nhau: chỉ 1 đơn được nhận", function () {
     T::seed();
-    $spec = ["method" => "POST", "path" => "/api/orders.php",
+    $spec = ["method" => "POST", "path" => "/api/orders.php", "token" => T::customer(),
              "body" => bk(["startDate" => d(150), "endDate" => d(152)])];
     $res = T::parallel([$spec, $spec, $spec, $spec, $spec]);
     $ok = count(array_filter($res, fn($r) => $r["code"] === 200));
@@ -248,16 +250,18 @@ T::test("hình thức thanh toán trong JS khớp danh sách của PHP", functio
         }
     }
 
-    // Danh sách nút chọn của admin được phép ít hơn (COD là dữ liệu cũ, không cho chọn mới),
-    // nhưng không được chứa hình thức mà backend sẽ từ chối
-    $src = file_get_contents(T::$root . "/js/admin.js");
-    preg_match('/const\s+PAY_METHODS\s*=\s*\[(.*?)\];/s', $src, $m);
-    preg_match_all('/\[\s*"((?:[^"\\\\]|\\\\.)*)"/', $m[1], $v);
-    T::truthy($v[1] !== [], "không đọc được PAY_METHODS");
-    foreach ($v[1] as $method) {
-        T::truthy(in_array($method, $php, true), "PAY_METHODS có \"$method\" mà backend không chấp nhận");
+    // Danh sách nút chọn (khách khi đặt xe, admin khi sửa giao dịch) được phép ít hơn
+    // (COD là dữ liệu cũ, không cho chọn mới), nhưng không được chứa hình thức mà backend sẽ từ chối
+    foreach (["js/admin.js", "js/app.js"] as $file) {
+        $src = file_get_contents(T::$root . "/" . $file);
+        preg_match('/const\s+PAY_METHODS\s*=\s*\[(.*?)\];/s', $src, $m);
+        preg_match_all('/\[\s*"((?:[^"\\\\]|\\\\.)*)"/', $m[1] ?? "", $v);
+        T::truthy($v[1] !== [], "không đọc được PAY_METHODS trong $file");
+        foreach ($v[1] as $method) {
+            T::truthy(in_array($method, $php, true), "$file: PAY_METHODS có \"$method\" mà backend không chấp nhận");
+        }
+        T::eq(array_values(array_diff($php, $v[1])), ["COD"], "$file: chỉ COD được phép vắng mặt trong nút chọn");
     }
-    T::eq(array_values(array_diff($php, $v[1])), ["COD"], "chỉ COD được phép vắng mặt trong nút chọn của admin");
 });
 
 T::test("ngưỡng hạng thành viên giống nhau ở PHP và cả hai file JS", function () {

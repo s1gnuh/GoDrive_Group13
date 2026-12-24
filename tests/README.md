@@ -41,14 +41,15 @@ Dữ liệu thật trong database `godrive` không bị đụng tới ở bất 
 |---|---|
 | `T::req($method, $path, $body, $token)` | gửi 1 request, trả `code / raw / json / headers / ctype` |
 | `T::parallel([...])` | gửi nhiều request **cùng lúc** (test đua tranh) |
-| `T::login($user, $pass)` | lấy token, mặc định `admin` / `admin123` |
+| `T::login($user, $pass)` | lấy token admin, mặc định `admin` / `admin123` |
+| `T::customer($email)` | token của một khách hàng, tự tạo khách nếu chưa có |
 | `T::val / T::row / T::rows / T::exec` | truy vấn thẳng database test |
 | `T::conn()` | mở thêm một kết nối (dùng để giữ khóa dòng, test `FOR UPDATE`) |
 | `T::fingerprint()` | "vân tay" toàn bộ dữ liệu — khẳng định request lỗi không ghi gì |
 | `T::eq / same / truthy / code / err` | các phép so sánh; `err` kiểm cả mã HTTP lẫn nội dung lỗi |
 | `T::group / T::test` | khai báo nhóm và ca kiểm thử |
 
-## Những gì được kiểm (113 ca)
+## Những gì được kiểm (131 ca)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -59,7 +60,7 @@ Dữ liệu thật trong database `godrive` không bị đụng tới ở bất 
 | E. Token | thiếu/sai/hỏng/hết hạn/sai khóa ký/giả mạo payload, dạng header `Bearer` |
 | F–G. Đội xe | đọc, lọc, thêm/sửa, biên của giá – số chỗ – điểm đánh giá, cắt chuỗi, chặn ảnh không phải http(s), enum loại/màu, xóa (404) và `ON DELETE SET NULL` |
 | H–I. Đặt xe | 12 đường xác thực đầu vào, giới hạn 90 ngày, xe không khả dụng, và **ma trận 9 quan hệ thời gian** để kiểm tra chống trùng lịch |
-| J. Tra cứu công khai | theo email, tình trạng thanh toán, hạng thành viên, không lộ dữ liệu nội bộ |
+| J. Đơn của tôi | chỉ xem được đơn của chính mình, tình trạng thanh toán, hạng thành viên, không lộ dữ liệu nội bộ |
 | K. Vòng đời đơn | ma trận 3×3 chuyển trạng thái, bàn giao xe, hủy đơn trả xe về khả dụng |
 | L. Tiền | duyệt đơn tạo giao dịch & cộng tiền, duyệt lại không cộng hai lần, hủy đơn hoàn tác đủ (xóa / hoàn tiền / trừ tiền / trả xe), kẹp `GREATEST(0, …)` chống âm |
 | M. Khách hàng | 10 mốc ngưỡng hạng, hạng không lưu trong DB, thứ hạng và cách phá hòa |
@@ -70,6 +71,8 @@ Dữ liệu thật trong database `godrive` không bị đụng tới ở bất 
 | S. Unicode | tiếng Việt và emoji đi trọn vòng (utf8mb4), cắt chuỗi theo ký tự chứ không theo byte |
 | T. Khóa dòng | `FOR UPDATE` thật sự chặn kết nối thứ hai; API đặt xe thật sự chờ khóa; gửi song song đơn/duyệt/xóa admin |
 | U. Đồng bộ hằng số | `api/_helpers.php` ↔ ENUM trong `schema.sql` ↔ `js/admin.js` ↔ `js/app.js`; quy tắc chặn tệp; số phiên bản trong `version.json` / `meta` / `?v=` |
+| V. Tài khoản khách hàng | đăng ký, đăng nhập, tách quyền khách / admin, cấp mật khẩu tạm, mã QR minh họa |
+| W. Địa chỉ giao xe | bắt buộc khi đặt, lưu vào tài khoản khi đặt thành công, khách tự đổi / xóa, đơn cũ giữ địa chỉ riêng |
 
 ## Ca kiểm thử ghi "HIỆN TRẠNG"
 
@@ -79,6 +82,7 @@ ai sửa thì biết là mình đang đổi hành vi:
 - token của admin **đã bị xóa** vẫn dùng được tới khi hết hạn (7 ngày) ở mọi endpoint trừ `?action=me`;
 - đổi mật khẩu **không** thu hồi token đã cấp trước đó;
 - `POST ?action=admins` với username dài hơn 50 ký tự bị **cắt** còn 50 thay vì bị từ chối;
+- đăng ký **không** xác nhận email: ai đăng ký bằng email của khách cũ chưa có mật khẩu thì xem được đơn cũ của email đó;
 - không có ràng buộc chuyển trạng thái đơn: mọi cặp `pending / confirmed / cancelled` đều được chấp nhận.
 
 ## Lưu ý khi đọc kết quả test đua tranh

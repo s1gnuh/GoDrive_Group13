@@ -4,6 +4,7 @@ data/*.bak
 *.log
 .vscode/
 data/.jwt_secret
+api/_secret.php
 data/.write.lock
 
 # Tài liệu Word nội bộ, không đưa lên repo công khai

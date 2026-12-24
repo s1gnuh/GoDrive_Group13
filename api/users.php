@@ -135,6 +135,40 @@ if ($action === "maintenance") {
     fail("Không hỗ trợ yêu cầu này", 405);
 }
 
+// Mật khẩu tạm để admin ĐỌC QUA ĐIỆN THOẠI cho khách, nên bỏ các ký tự dễ nghe nhầm
+// (số 0 với chữ O, số 1 với chữ l và I).
+function temp_password($length = 10) {
+    $alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    $max = strlen($alphabet) - 1;
+    $out = "";
+    for ($i = 0; $i < $length; $i++) $out .= $alphabet[random_int(0, $max)];
+    return $out;
+}
+
+// Khách quên mật khẩu -> gọi hotline -> admin bấm nút này rồi đọc mật khẩu tạm cho khách.
+// Hosting miễn phí chặn gửi mail nên không dùng link đặt lại qua email.
+if ($action === "reset-password") {
+    require_auth();
+    if ($method !== "POST") fail("Không hỗ trợ yêu cầu này", 405);
+    $id = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
+
+    $customer = db_one("SELECT * FROM customers WHERE id = ?", [$id]);
+    if (!$customer) fail("Không tìm thấy khách hàng", 404);
+    if ($customer["password_hash"] === null) fail("Khách này chưa tạo tài khoản", 400);
+
+    $temp = temp_password();
+    db_exec("UPDATE customers SET password_hash = ? WHERE id = ?",
+        [password_hash($temp, PASSWORD_BCRYPT), $id]);
+
+    // Chỉ trả mật khẩu gốc đúng một lần ở đây; database chỉ lưu bản mã hóa bcrypt,
+    // nên xem lại sau là không thể, phải đặt lại lần nữa.
+    respond([
+        "tempPassword" => $temp,
+        "name"         => $customer["name"],
+        "email"        => $customer["email"]
+    ]);
+}
+
 if ($method === "GET") {
     require_auth();
     // Hạng được tính lại từ tổng tiền thuê, kèm thứ hạng theo mức chi tiêu

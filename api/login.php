@@ -18,7 +18,8 @@ if ($method === "POST" && ($action === "" || $action === "login")) {
     // So khớp mật khẩu với hash bcrypt lưu trong DB (không giải ngược hash)
     if (!password_verify($password, $admin["password_hash"])) fail("Sai mật khẩu", 401);
 
-    $token = make_token(["id" => (int)$admin["id"], "username" => $admin["username"]]);
+    // role = "admin" để phân biệt với token của khách hàng (xem api/auth.php)
+    $token = make_token(["id" => (int)$admin["id"], "username" => $admin["username"], "role" => "admin"]);
     respond([
         "token" => $token,
         "admin" => admin_out($admin, false)

@@ -47,7 +47,7 @@ T::test("bắt đầu bảo dưỡng khóa xe, hoàn tất mở lại xe", funct
     $m = T::code(T::req("POST", "/api/users.php?action=maintenance", ["carId" => 5, "type" => "Kiểm tra phanh"], $tok), 200)["json"];
     T::code(T::req("PATCH", "/api/users.php?action=maintenance&id=" . $m["id"], ["status" => "in_progress"], $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "maintenance", "xe bị khóa khi đang bảo dưỡng");
-    T::err(T::req("POST", "/api/orders.php", bk(["carId" => 5])), 400, "Xe không khả dụng", "khách không đặt được xe đang bảo dưỡng");
+    T::err(book(bk(["carId" => 5])), 400, "Xe không khả dụng", "khách không đặt được xe đang bảo dưỡng");
     T::code(T::req("PATCH", "/api/users.php?action=maintenance&id=" . $m["id"], ["status" => "completed"], $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "available", "hoàn tất thì xe sẵn sàng lại");
 });
