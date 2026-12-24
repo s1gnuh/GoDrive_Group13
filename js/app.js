@@ -169,15 +169,19 @@ const STR = {
     auto: ["Tự động", "Automatic"],
     perDay: ["/ngày", "/day"],
     book: ["Đặt xe", "Book"],
-    unavailable: ["Không khả dụng", "Unavailable"],
+    unavailable: ["Kín lịch ngày này", "Booked for these dates"],
     rented: ["Đang cho thuê", "Rented"],
-    notAvailableToast: ["Xe hiện không khả dụng để đặt.", "This car is currently unavailable."],
+    notAvailableToast: ["Xe đã kín lịch trong những ngày bạn chọn. Hãy đổi ngày ở ô tìm xe.", "This car is booked for the dates you chose. Try other dates in the search box."],
+    fullyBooked: ["Kín lịch", "Booked"],
+    cancelBooking: ["Hủy đơn", "Cancel booking"],
+    cancelBookingSure: ["Bấm lần nữa để hủy đơn", "Click again to cancel"],
+    cancelBookingDone: ["Đã hủy đơn", "Booking cancelled"],
+    sessionExpired: ["Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại", "Your session has expired, please sign in again"],
     contactInfo: ["Thông tin liên hệ", "Contact information"],
     tripInfo: ["Chuyến đi", "Trip details"],
     fullName: ["Họ và tên", "Full name"],
     phone: ["Số điện thoại", "Phone number"],
     namePh: ["Nguyễn Văn A", "John Smith"],
-    pickupLocation: ["Địa điểm nhận xe", "Pick-up location"],
     pickupDate: ["Ngày nhận xe", "Pick-up date"],
     returnDate: ["Ngày trả xe", "Return date"],
     dailyRate: ["Giá thuê / ngày", "Daily rate"],
@@ -197,10 +201,20 @@ const STR = {
     discOk: ["Đã hiểu, vào trang", "I understand, continue"],
     discLang: ["English", "Tiếng Việt"],
     errName: ["Vui lòng nhập họ tên", "Please enter your name"],
+    errNameShort: ["Họ tên phải có ít nhất 2 chữ cái", "Your name needs at least 2 letters"],
     errNameChars: ["Họ tên chỉ được chứa chữ cái", "Name can only contain letters"],
-    errPhone: ["Số điện thoại phải gồm 9–10 chữ số", "Phone number must have 9–10 digits"],
+    errPhone: ["Số điện thoại phải gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09", "Enter a 10-digit mobile number starting with 03, 05, 07, 08 or 09"],
+    errPhoneEmpty: ["Vui lòng nhập số điện thoại", "Please enter your phone number"],
     errPhoneChars: ["Số điện thoại chỉ được nhập số, tối đa 10 số", "Phone number: digits only, max 10"],
-    errEmail: ["Email không hợp lệ", "Invalid email address"],
+    errEmail: ["Email chưa đúng, ví dụ đúng: ten@gmail.com", "Invalid email, for example: name@gmail.com"],
+    errEmailEmpty: ["Vui lòng nhập email", "Please enter your email"],
+    errDateEmpty: ["Vui lòng chọn ngày", "Please choose a date"],
+    errTooFar: ["Chỉ nhận đặt xe trước tối đa 1 năm", "Bookings can be made up to 1 year ahead"],
+    errTooLong: ["Thời gian thuê tối đa 90 ngày", "The maximum rental period is 90 days"],
+    errPasswordEmpty: ["Vui lòng nhập mật khẩu", "Please enter your password"],
+    errPasswordLong: ["Mật khẩu tối đa 72 ký tự", "Password can have at most 72 characters"],
+    errPasswordBlank: ["Mật khẩu không được chỉ gồm khoảng trắng", "Password cannot be only spaces"],
+    errAddrDetailChars: ["Hãy ghi số nhà hoặc tên tòa nhà", "Please include a house number or building name"],
     errDates: ["Ngày trả xe phải sau ngày nhận xe", "Return date must be after pick-up date"],
     errPast: ["Ngày nhận xe không được ở quá khứ", "Pick-up date cannot be in the past"],
     successTitle: ["Đặt xe thành công!", "Booking successful!"],
@@ -265,7 +279,19 @@ const STR = {
     payMethodRequired: ["Vui lòng chọn hình thức thanh toán", "Please choose a payment method"],
     payMethodHint: ["Bạn thanh toán theo hình thức này sau khi GoDrive xác nhận đơn.", "You pay with this method after GoDrive confirms your booking."],
     addressLabel: ["Địa chỉ giao xe", "Delivery address"],
-    addressPh: ["Số nhà, đường, phường/xã, quận/huyện", "House number, street, ward, district"],
+    addrCity: ["Tỉnh/Thành phố", "City"],
+    addrDistrict: ["Quận/Huyện", "District"],
+    addrWard: ["Phường/Xã", "Ward"],
+    addrStreet: ["Đường/Phố", "Street"],
+    addrDetail: ["Địa chỉ chi tiết", "Address details"],
+    addrDetailPh: ["Số nhà, ngõ/hẻm, tòa nhà...", "House number, alley, building..."],
+    addrDetailOtherPh: ["Số nhà và tên đường/phố", "House number and street name"],
+    addrPick: ["Chọn {what}", "Choose {what}"],
+    addrLoading: ["Đang tải...", "Loading..."],
+    addrOtherStreet: ["Không có trong danh sách", "Not in the list"],
+    addrLoadFail: ["Không tải được danh sách địa chỉ. Vui lòng chọn lại thành phố.", "Couldn't load the address list. Please choose the city again."],
+    addrCarCity: ["Xe này đang ở {city} nên chỉ giao trong {city}.", "This car is in {city}, so it is delivered within {city} only."],
+    addrOld: ["Địa chỉ đã lưu trước đây: {address}. Vui lòng chọn lại theo danh sách.", "Previously saved address: {address}. Please choose it again from the lists."],
     addressHint: ["Địa chỉ này sẽ được lưu vào tài khoản khi đặt xe thành công.", "This address is saved to your account once the booking succeeds."],
     addressNone: ["Chưa có địa chỉ giao xe", "No delivery address yet"],
     addressAdd: ["Thêm địa chỉ", "Add address"],
@@ -274,9 +300,10 @@ const STR = {
     addressCancel: ["Hủy", "Cancel"],
     addressSaved: ["Đã lưu địa chỉ giao xe", "Delivery address saved"],
     addressRemoved: ["Đã xóa địa chỉ giao xe", "Delivery address removed"],
-    addressEditNote: ["Chỉ áp dụng cho lần đặt sau, đơn đã đặt giữ nguyên địa chỉ cũ. Để trống rồi lưu nếu muốn xóa.", "Applies to future bookings only; existing bookings keep their address. Leave it blank and save to remove it."],
-    errAddress: ["Vui lòng nhập địa chỉ giao xe", "Please enter the delivery address"],
-    errAddressShort: ["Hãy ghi cụ thể hơn: số nhà, đường, phường/xã", "Please be more specific: house number, street, ward"],
+    addressRemove: ["Xóa", "Remove"],
+    addressEditNote: ["Chỉ áp dụng cho lần đặt sau, đơn đã đặt giữ nguyên địa chỉ cũ.", "Applies to future bookings only; existing bookings keep their address."],
+    errAddrDetail: ["Vui lòng nhập địa chỉ chi tiết", "Please enter the address details"],
+    errAddrStreet: ["Hãy ghi cả tên đường/phố", "Please include the street name"],
     payQrTitle: ["Quét mã để thanh toán qua {method}", "Scan to pay with {method}"],
     payQrAlt: ["Mã QR minh họa cho {method}, không quét được", "Illustrative QR code for {method}, not scannable"],
     payQrNote: ["Mã QR minh họa cho dự án học tập, không có giá trị thanh toán. Vui lòng không chuyển tiền.", "Illustrative QR code for a learning project. It has no payment value - please do not send money."],
@@ -293,6 +320,16 @@ const STR = {
     authPasswordPh: ["Ít nhất 6 ký tự", "At least 6 characters"],
     authNoVerify: ["Đăng ký xong là dùng được ngay, không cần xác nhận email.", "Your account works right away - no email confirmation needed."],
     authLogout: ["Đăng xuất", "Sign out"],
+    pwdLabel: ["Mật khẩu", "Password"],
+    pwdHint: ["Nên đổi ngay nếu bạn đang dùng mật khẩu tạm do GoDrive cấp", "Change it now if you are using a temporary password from GoDrive"],
+    pwdChange: ["Đổi mật khẩu", "Change password"],
+    pwdOld: ["Mật khẩu hiện tại", "Current password"],
+    pwdNew: ["Mật khẩu mới", "New password"],
+    pwdAgain: ["Nhập lại mật khẩu mới", "Repeat the new password"],
+    pwdMismatch: ["Hai lần nhập mật khẩu mới không giống nhau", "The new passwords do not match"],
+    pwdSame: ["Mật khẩu mới phải khác mật khẩu hiện tại", "The new password must be different"],
+    pwdNeedOld: ["Vui lòng nhập mật khẩu hiện tại", "Please enter your current password"],
+    pwdChanged: ["Đã đổi mật khẩu", "Password changed"],
     authLoggedIn: ["Chào {name}, bạn đã đăng nhập!", "Welcome back, {name}!"],
     authRegistered: ["Tạo tài khoản thành công. Chào {name}!", "Account created. Welcome, {name}!"],
     authLoggedOut: ["Đã đăng xuất", "Signed out"],
@@ -323,8 +360,16 @@ const SERVER_ERRORS_EN = {
     "Thiếu thông tin đặt xe": "Missing booking information",
     "Email không hợp lệ": "Invalid email address",
     "Số điện thoại không hợp lệ": "Invalid phone number",
-    "Số điện thoại chỉ được gồm 9-10 chữ số": "Phone number must have 9-10 digits only",
-    "Họ tên chỉ được chứa chữ cái": "Name can only contain letters",
+    "Số điện thoại phải gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09": "Enter a 10-digit mobile number starting with 03, 05, 07, 08 or 09",
+    "Họ tên chỉ được chứa chữ cái, ít nhất 2 chữ": "Name can only contain letters, at least 2",
+    "Họ tên tối đa 100 ký tự": "Name can have at most 100 characters",
+    "Email tối đa 150 ký tự": "Email can have at most 150 characters",
+    "Chỉ nhận đặt xe trước tối đa 1 năm": "Bookings can be made up to 1 year ahead",
+    "Địa chỉ chi tiết phải có số nhà hoặc tên tòa nhà": "Please include a house number or building name",
+    "Mật khẩu quá dài (tối đa 72 ký tự)": "Password can have at most 72 characters",
+    "Mật khẩu mới quá dài (tối đa 72 ký tự)": "The new password can have at most 72 characters",
+    "Mật khẩu không được chỉ gồm khoảng trắng": "Password cannot be only spaces",
+    "Mật khẩu mới không được chỉ gồm khoảng trắng": "The new password cannot be only spaces",
     "Ngày không hợp lệ": "Invalid date",
     "Ngày nhận xe không được ở quá khứ": "Pick-up date cannot be in the past",
     "Ngày trả xe phải sau ngày nhận xe": "Return date must be after pick-up date",
@@ -332,15 +377,31 @@ const SERVER_ERRORS_EN = {
     "Không tìm thấy xe": "Car not found",
     "Xe không khả dụng": "This car is not available",
     "Xe đã có đơn trong khoảng thời gian này": "This car is already booked for these dates",
-    "Vui lòng nhập địa chỉ giao xe": "Please enter the delivery address",
-    "Địa chỉ giao xe chưa đủ cụ thể": "The delivery address is not specific enough",
-    "Địa chỉ giao xe tối đa 255 ký tự": "The delivery address can have at most 255 characters",
+    "Vui lòng chọn địa chỉ giao xe": "Please choose the delivery address",
+    "Vui lòng chọn Tỉnh/Thành phố": "Please choose a city",
+    "GoDrive chỉ giao xe tại Hà Nội, Đà Nẵng và TP. Hồ Chí Minh": "GoDrive delivers in Hanoi, Da Nang and Ho Chi Minh City only",
+    "Vui lòng chọn Quận/Huyện": "Please choose a district",
+    "Vui lòng chọn Phường/Xã": "Please choose a ward",
+    "Vui lòng chọn Đường/Phố": "Please choose a street",
+    "Vui lòng nhập địa chỉ chi tiết": "Please enter the address details",
+    "Địa chỉ chi tiết tối đa 100 ký tự": "Address details can have at most 100 characters",
+    "Hãy ghi tên đường/phố trong địa chỉ chi tiết": "Please include the street name in the address details",
+    "Máy chủ thiếu dữ liệu địa chỉ": "The server is missing its address data",
+    "Xe có lịch bảo dưỡng trong khoảng thời gian này": "This car has maintenance scheduled in this period",
+    "Bạn đang có 3 đơn chờ duyệt. Hãy đợi GoDrive xác nhận hoặc hủy bớt đơn trước khi đặt thêm": "You already have 3 pending bookings. Wait for confirmation or cancel one before booking again",
+    "Đơn đã được duyệt, vui lòng gọi GoDrive để hủy": "This booking is already confirmed, please call GoDrive to cancel it",
+    "Đơn này đã được hủy": "This booking is already cancelled",
+    "Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút": "Too many wrong attempts. Please try again in 15 minutes",
+    "Phiên đăng nhập đã hết hạn": "Your session has expired. Please sign in again",
     "Chưa đăng nhập": "Please sign in first",
     "Token không hợp lệ": "Your session has expired. Please sign in again",
     "Không có quyền truy cập": "You don't have access to this",
     "Tài khoản không tồn tại": "This account no longer exists",
     "Thiếu thông tin đăng ký": "Missing sign-up information",
     "Mật khẩu ít nhất 6 ký tự": "Password must be at least 6 characters",
+    "Mật khẩu mới ít nhất 6 ký tự": "The new password must be at least 6 characters",
+    "Mật khẩu hiện tại không đúng": "Your current password is incorrect",
+    "Mật khẩu mới phải khác mật khẩu hiện tại": "The new password must be different",
     "Email này đã được đăng ký": "This email is already registered",
     "Thiếu email hoặc mật khẩu": "Missing email or password",
     "Email hoặc mật khẩu không đúng": "Incorrect email or password",
@@ -458,8 +519,17 @@ const API = {
         let body = {};
         try { body = await res.json(); } catch (_) { }
         if (!res.ok) {
+            // Token hết hạn, đã đổi mật khẩu ở máy khác, hoặc tài khoản bị xóa: thoát phiên cũ để khách đăng nhập lại
+            if (res.status === 401 && auth && options?.headers?.Authorization) {
+                saveAuth(null);
+                body.error = null;
+                const expired = new Error(t("sessionExpired"));
+                expired.status = 401;
+                throw expired;
+            }
             const err = new Error(serverMsg(body.error) || t("network"));
             err.status = res.status;   // để phân biệt token hết hạn (401) với lỗi mạng
+            err.raw = body.error;      // thông báo gốc tiếng Việt, để biết lỗi thuộc ô nào
             throw err;
         }
         return body;
@@ -471,8 +541,12 @@ const API = {
             body: JSON.stringify(data)
         });
     },
-    getCars() {
-        return this.request("/api/products.php");
+    // Kèm ngày thuê: server trả thêm "bookable" cho biết từng xe còn trống trong những ngày đó không
+    getCars(startDate, endDate) {
+        return this.request("/api/products.php?" + new URLSearchParams({ startDate, endDate }));
+    },
+    cancelBooking(id) {
+        return this.request(`/api/orders.php?action=cancel&id=${Number(id)}`, { method: "PATCH", headers: this.authHeaders() });
     },
     // Đặt xe và xem đơn đều cần token: server lấy email từ token chứ không tin dữ liệu gửi lên
     authHeaders() {
@@ -503,6 +577,13 @@ const API = {
             body: JSON.stringify({ address })
         });
     },
+    changePassword(oldPassword, newPassword) {
+        return this.request("/api/auth.php?action=change-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...this.authHeaders() },
+            body: JSON.stringify({ oldPassword, newPassword })
+        });
+    },
     myBookings() {
         return this.request("/api/orders.php?action=lookup", { headers: this.authHeaders() });
     }
@@ -519,6 +600,8 @@ let pendingBookingCarId = null;   // xe khách bấm đặt khi chưa đăng nh�
 let lastFocused = null;
 
 const todayStr = () => toDateStr(new Date());
+// Đặt trước tối đa 1 năm, khớp với api/orders.php
+const maxStartStr = () => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return toDateStr(d); };
 
 function toDateStr(d) {
     const tz = d.getTimezoneOffset() * 60000;
@@ -638,12 +721,18 @@ function renderSkeleton() {
     $("#carCount").textContent = t("loadingCars");
 }
 
-async function loadCars() {
-    renderSkeleton();
+// quiet = true: chỉ cập nhật tình trạng xe (đổi ngày, vừa đặt / hủy đơn), không hiện khung chờ
+let carsRequest = 0;
+async function loadCars(quiet = false) {
+    const request = ++carsRequest;
+    if (!quiet) renderSkeleton();
     try {
-        cars = await API.getCars();
+        const list = await API.getCars($("#startDate").value, $("#endDate").value);
+        if (request !== carsRequest) return;   // khách đã đổi ngày tiếp, kết quả này cũ rồi
+        cars = list;
         loadFailed = false;
     } catch (err) {
+        if (request !== carsRequest) return;
         cars = [];
         loadFailed = true;
         showToast(err.message, "error");
@@ -660,10 +749,13 @@ function carArtStage(car, opts = {}) {
         ${CarArt.svg(car, opts)}`;
 }
 
+// Nhãn trên ảnh xe khi xe không trống trong những ngày đang chọn
+const busyBadge = (car) => (car.bookable === false ? `<span class="car-status">${esc(t(car.status === "rented" ? "rented" : "fullyBooked"))}</span>` : "");
+
 function carImageBlock(car, extraClass = "", extraHtml = "") {
     const img = safeUrl(car.image);
     const tag = car.featured ? `<span class="car-tag">${icon("star")} ${esc(t("featured"))}</span>` : "";
-    const status = car.status === "rented" ? `<span class="car-status">${esc(t("rented"))}</span>` : "";
+    const status = busyBadge(car);
     if (img) {
         return `<div class="car-image has-photo ${extraClass}" data-car-id="${Number(car.id)}">${tag}${status}<img src="${esc(img)}" alt="${esc(car.name || "")}" loading="lazy" />${extraHtml}</div>`;
     }
@@ -731,11 +823,14 @@ function renderBrandChips(base) {
     box.innerHTML = chip("all", t("allBrands"), base.length) + list.map(([key, b]) => chip(key, b.name, b.count)).join("");
 }
 
+const isListed = (car) => car.bookable || car.status !== "maintenance";
+
 function renderCars() {
     const location = $("#locationFilter").value;
     const sort = $("#sortCars").value;
 
-    const visible = cars.filter(car => car.status !== "maintenance");
+    // Xe đang bảo dưỡng vẫn hiện nếu tới ngày khách chọn thì đã xong
+    const visible = cars.filter(isListed);
     let result = visible;
     if (activeFilter !== "all") result = result.filter(car => car.type === activeFilter);
     if (location) result = result.filter(car => car.location === location);
@@ -749,9 +844,9 @@ function renderCars() {
     if (sort === "high") result.sort((a, b) => b.price - a.price);
     if (sort === "featured") result.sort((a, b) => Number(b.featured) - Number(a.featured) || (b.rating || 0) - (a.rating || 0));
     // Xe sẵn sàng luôn hiển thị trước
-    result.sort((a, b) => Number(b.status === "available") - Number(a.status === "available"));
+    result.sort((a, b) => Number(b.bookable) - Number(a.bookable));
 
-    const available = visible.filter(c => c.status === "available").length;
+    const available = visible.filter(c => c.bookable).length;
     const statEl = $("#statCars");
     if (loadFailed) statEl.textContent = "–";
     else if (statEl.dataset.value !== String(available)) {
@@ -760,11 +855,11 @@ function renderCars() {
     }
     $("#carCount").textContent = loadFailed
         ? t("loadFail")
-        : t("carCount", { n: result.length, a: result.filter(c => c.status === "available").length });
+        : t("carCount", { n: result.length, a: result.filter(c => c.bookable).length });
 
     const days = selectedDays();
     $("#carGrid").innerHTML = result.map((car, i) => {
-        const ok = car.status === "available";
+        const ok = car.bookable;
         const id = Number(car.id);
         const quick = `<button class="quick-view" data-detail="${id}" aria-label="${esc(t("quickView") + ": " + (car.name || ""))}">${icon("eye")}<span>${esc(t("quickView"))}</span></button>`;
         return `
@@ -805,7 +900,7 @@ const DEFAULT_CITIES = ["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"];
 const CITY_HUES = { "Hà Nội": 258, "TP. Hồ Chí Minh": 22, "Đà Nẵng": 190 };
 
 function renderExtras(visible) {
-    const avail = visible.filter(c => c.status === "available");
+    const avail = visible.filter(c => c.bookable);
     // Đánh giá trung bình và giá thấp nhất trên hero lấy từ dữ liệu thật
     const rated = visible.filter(c => Number(c.rating) > 0);
     if (rated.length) $("#heroRating").textContent = (rated.reduce((s, c) => s + Number(c.rating), 0) / rated.length).toFixed(1);
@@ -820,7 +915,7 @@ function renderMarquee() {
     const track = $("#brandMarquee");
     if (!track) return;
     const brands = new Map();
-    cars.filter(c => c.status !== "maintenance").forEach(c => {
+    cars.filter(isListed).forEach(c => {
         const key = brandKey(c);
         if (!key) return;
         if (!brands.has(key)) brands.set(key, { name: String(c.brand).trim(), count: 0 });
@@ -854,7 +949,7 @@ function renderCities(visible) {
     }
     grid.innerHTML = names.map((name, i) => {
         const here = visible.filter(c => c.location === name);
-        const ready = here.filter(c => c.status === "available");
+        const ready = here.filter(c => c.bookable);
         const min = ready.length ? Math.min(...ready.map(c => Number(c.price) || 0)) : 0;
         const show = [...(ready.length ? ready : here)].sort((a, b) => Number(b.featured) - Number(a.featured) || (b.rating || 0) - (a.rating || 0))[0];
         const hue = CITY_HUES[name] ?? (i * 67) % 360;
@@ -884,19 +979,19 @@ function openCarDetail(carId, keep = false) {
     const car = cars.find(c => c.id === carId);
     if (!car) return;
     detailCarId = carId;
-    const ok = car.status === "available";
+    const ok = car.bookable;
     const img = safeUrl(car.image);
     const days = selectedDays() || 1;
     const spec = (ic, label, value) => `<div class="spec">${icon(ic)}<div><small>${esc(label)}</small><strong>${esc(value)}</strong></div></div>`;
     const similar = cars
-        .filter(c => c.id !== car.id && c.status === "available" && (c.type === car.type || c.location === car.location))
+        .filter(c => c.id !== car.id && c.bookable && (c.type === car.type || c.location === car.location))
         .sort((a, b) => Number(b.type === car.type) - Number(a.type === car.type) || Math.abs(a.price - car.price) - Math.abs(b.price - car.price))
         .slice(0, 3);
 
     $("#carDetail").innerHTML = `
         <div class="detail-media ${img ? "has-photo" : "art"}" data-car-id="${Number(car.id)}">
             ${car.featured ? `<span class="car-tag">${icon("star")} ${esc(t("featured"))}</span>` : ""}
-            ${car.status === "rented" ? `<span class="car-status">${esc(t("rented"))}</span>` : ""}
+            ${busyBadge(car)}
             ${img ? `<img src="${esc(img)}" alt="${esc(car.name || "")}" />` : carArtStage(car)}
         </div>
         <div class="detail-body">
@@ -945,9 +1040,13 @@ function syncDateInputs() {
     const start = $("#startDate");
     const end = $("#endDate");
     start.min = todayStr();
+    start.max = maxStartStr();
     if (!start.value || start.value < start.min) start.value = start.min;
+    if (start.value > start.max) start.value = start.max;
     end.min = addDays(start.value, 1);
+    end.max = addDays(start.value, 90);
     if (!end.value || end.value <= start.value) end.value = addDays(start.value, 1);
+    if (end.value > end.max) end.value = end.max;
     updateSearchHint();
 }
 
@@ -962,10 +1061,10 @@ function field(id, label, input, extra = "") {
     return `<label class="field ${extra}"><span class="field-label">${esc(label)}</span>${input}</label>`;
 }
 
-// trip: giữ lại ngày/địa điểm đã chọn khi cần vẽ lại form bằng thông tin tài khoản mới đăng nhập
+// trip: giữ lại ngày đã chọn khi cần vẽ lại form bằng thông tin tài khoản mới đăng nhập
 function openBooking(carId, keepValues = false, trip = null) {
     const car = cars.find(item => item.id === carId);
-    if (!car || car.status !== "available") {
+    if (!car || (!car.bookable && !keepValues)) {
         showToast(t("notAvailableToast"), "error");
         return;
     }
@@ -974,23 +1073,22 @@ function openBooking(carId, keepValues = false, trip = null) {
     if (!auth) {
         pendingBookingCarId = carId;
         showToast(t("needLogin"));
-        openAuth("login");
+        openAuth("login", true);
         return;
     }
 
     // Giữ lại dữ liệu đang nhập khi đổi ngôn ngữ, nếu không thì lấy thông tin đã lưu lần trước
     const prev = keepValues && $("#bookingForm") ? {
         name: $("#b_name").value, phone: $("#b_phone").value, email: $("#b_email").value,
-        location: $("#bookingLocation").value, start: $("#bookingStart").value, end: $("#bookingEnd").value,
-        payMethod: $("#bookingPayMethod").value, address: $("#b_address").value
+        start: $("#bookingStart").value, end: $("#bookingEnd").value,
+        payMethod: $("#bookingPayMethod").value, address: addrForms.b_addr
     } : null;
     // Tới đây chắc chắn đã đăng nhập: luôn điền theo tài khoản
-    const saved = { name: auth.customer.name, phone: auth.customer.phone, email: auth.customer.email, address: auth.customer.address };
+    const saved = { name: auth.customer.name, phone: auth.customer.phone, email: auth.customer.email };
     const start = prev?.start || trip?.start || $("#startDate").value || todayStr();
     const end = prev?.end || trip?.end || $("#endDate").value || addDays(start, 1);
-    const locations = ["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"];
-    if (car.location && !locations.includes(car.location)) locations.unshift(car.location);
-    const selectedLoc = prev?.location || trip?.location || car.location;
+    // Xe ở đâu giao ở đó: thành phố được chọn sẵn theo xe, các cấp còn lại lấy từ địa chỉ đã lưu nếu cùng thành phố
+    const address = prev?.address || newAddress({ city: car.location, onlyCity: car.location });
 
     bookingCarId = carId;
     $("#bookingContent").innerHTML = `
@@ -1012,12 +1110,13 @@ function openBooking(carId, keepValues = false, trip = null) {
         ${field("b_email", "Email *", `<input type="email" id="b_email" required autocomplete="email" readonly value="${esc(auth.customer.email)}">`)}
         <p class="form-note account-note">${icon("check")}<span>${esc(t("bookingAsAccount", { email: auth.customer.email }))}</span></p>
         <p class="form-section-title">${esc(t("tripInfo"))}</p>
-        <div class="form-grid three">
-            ${field("bookingLocation", t("pickupLocation"), `<select id="bookingLocation">${locations.map(l => `<option value="${esc(l)}" ${l === selectedLoc ? "selected" : ""}>${esc(city(l))}</option>`).join("")}</select>`)}
-            ${field("bookingStart", t("pickupDate"), `<input type="date" id="bookingStart" value="${esc(start)}" min="${todayStr()}" required>`)}
-            ${field("bookingEnd", t("returnDate"), `<input type="date" id="bookingEnd" value="${esc(end)}" min="${esc(addDays(start, 1))}" required>`)}
+        <div class="form-grid">
+            ${field("bookingStart", t("pickupDate"), `<input type="date" id="bookingStart" value="${esc(start)}" min="${todayStr()}" max="${maxStartStr()}" required>`)}
+            ${field("bookingEnd", t("returnDate"), `<input type="date" id="bookingEnd" value="${esc(end)}" min="${esc(addDays(start, 1))}" max="${esc(addDays(start, 90))}" required>`)}
         </div>
-        ${field("b_address", t("addressLabel") + " *", `<input type="text" id="b_address" required autocomplete="street-address" maxlength="${ADDRESS_MAX}" placeholder="${esc(t("addressPh"))}" value="${esc(prev?.address ?? saved.address ?? "")}">`)}
+        <p class="form-section-title">${esc(t("addressLabel"))}</p>
+        ${addressFields("b_addr", address)}
+        <p class="form-note account-note">${icon("car")}<span>${esc(t("addrCarCity", { city: city(car.location) }))}</span></p>
         <p class="form-note account-note">${icon("pin")}<span>${esc(t("addressHint"))}</span></p>
         <p class="form-section-title" id="payMethodTitle">${esc(t("payMethodTitle"))}</p>
         <input type="hidden" id="bookingPayMethod" value="${esc(prev?.payMethod || "")}">
@@ -1036,10 +1135,13 @@ function openBooking(carId, keepValues = false, trip = null) {
 
     if (!keepValues || $("#bookingModal").classList.contains("hidden")) openModal("bookingModal");
     updateBookingTotal(false);
+    mountAddress("b_addr", prev ? "" : auth.customer.address);
 
     $("#bookingStart").addEventListener("change", () => {
         const s = $("#bookingStart"), e = $("#bookingEnd");
+        if (!s.value) return;   // ô ngày bị xóa trống: báo lỗi khi bấm đặt xe
         e.min = addDays(s.value, 1);
+        e.max = addDays(s.value, 90);
         if (e.value <= s.value) e.value = addDays(s.value, 1);
         updateBookingTotal();
     });
@@ -1058,7 +1160,7 @@ function openBooking(carId, keepValues = false, trip = null) {
         $(".pay-methods-error")?.remove();
         $("#bookingPayQr").innerHTML = renderPayQr(m);
     });
-    $$("#bookingForm input:not(#b_name):not(#b_phone)").forEach(inp => inp.addEventListener("input", () => clearError(inp)));
+    $$("#bookingForm > .form-grid input:not(#b_name):not(#b_phone), #b_email").forEach(inp => inp.addEventListener("input", () => clearError(inp)));
     restrictInput($("#b_name"), cleanName, "errNameChars");
     restrictInput($("#b_phone"), cleanPhone, "errPhoneChars");
     $("#bookingForm").addEventListener("submit", submitBooking);
@@ -1136,24 +1238,188 @@ function setError(input, message) {
     err.textContent = message;
 }
 
+// Lỗi chỉ server mới biết (trùng email, sai mật khẩu...) cũng hiện ngay dưới ô tương ứng; không có ô thì hiện thông báo
+function showServerError(err, fields = {}) {
+    const input = fields[err.raw] && $(fields[err.raw]);
+    if (!input) return showToast(err.message, "error");
+    setError(input, err.message);
+    input.focus();
+}
+
 function clearError(input) {
     input.classList.remove("invalid");
     input.removeAttribute("aria-invalid");
     input.parentElement.querySelector(".field-error")?.remove();
 }
 
-/* Quy tắc nhập: họ tên chỉ gồm chữ cái (có dấu) và khoảng trắng; số điện thoại chỉ gồm số, tối đa 10 số */
-const PHONE_MAX = 10;
+/* Quy tắc nhập, khớp với api/_helpers.php: họ tên chỉ gồm chữ cái (có dấu) và khoảng trắng;
+   số di động Việt Nam 10 số; email có tên miền; mật khẩu 6-72 byte */
+const PHONE_MAX = 15;   // cho dán được dạng +84 912 345 678, cleanPhone đổi về 0912345678
 const NAME_RE = /^\p{L}+(?: \p{L}+)*$/u;
-const PHONE_RE = /^\d{9,10}$/;
+const PHONE_RE = /^0[35789]\d{8}$/;
+const EMAIL_RE = /^[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
-/* Địa chỉ giao xe: khớp với require_address() trong api/_helpers.php */
-const ADDRESS_MAX = 255;
-const cleanAddress = (v) => String(v ?? "").replace(/\s+/g, " ").trim().normalize("NFC");
-const addressError = (v) => (!v ? t("errAddress") : (v.length < 10 || !/\p{L}/u.test(v) ? t("errAddressShort") : ""));
+const nameError = (v) => (!v ? t("errName") : !NAME_RE.test(v) ? t("errNameChars") : v.replace(/ /g, "").length < 2 ? t("errNameShort") : "");
+const phoneError = (v) => (!v ? t("errPhoneEmpty") : PHONE_RE.test(v) ? "" : t("errPhone"));
+const emailError = (v) => (!v ? t("errEmailEmpty") : EMAIL_RE.test(v) && v.length <= 150 ? "" : t("errEmail"));
+function newPasswordError(v) {
+    if (!v) return t("errPasswordEmpty");
+    if (new TextEncoder().encode(v).length < 6) return t("errPassword");
+    if (new TextEncoder().encode(v).length > 72) return t("errPasswordLong");
+    return v.trim() ? "" : t("errPasswordBlank");
+}
+
+/* ================== Chọn địa chỉ: thành phố > quận/huyện > phường/xã > đường/phố > chi tiết ================== */
+
+// Khớp với SERVICE_CITIES và require_address() trong api/_helpers.php.
+// Danh sách từng thành phố nằm ở js/addr/*.json, chỉ tải khi khách chọn thành phố đó.
+const ADDRESS_CITIES = { "Hà Nội": "hn", "TP. Hồ Chí Minh": "hcm", "Đà Nẵng": "dn" };
+const ADDRESS_OTHER = "khac";
+const ADDRESS_LEVELS = ["city", "district", "ward", "street"];
+const ADDRESS_LABELS = { city: "addrCity", district: "addrDistrict", ward: "addrWard", street: "addrStreet" };
+
+const addressData = {};   // dữ liệu đã tải, theo tên file
+const addrForms = {};     // giá trị đang chọn của từng form: b_addr (đặt xe), acc_addr (tài khoản)
+
+function loadAddressCity(name) {
+    const file = ADDRESS_CITIES[name];
+    if (!file) return Promise.resolve(null);
+    if (!addressData[file]) {
+        addressData[file] = fetch(`/js/addr/${file}.json?v=${encodeURIComponent(APP_VERSION)}`)
+            .then(res => {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .catch(err => { delete addressData[file]; throw err; });   // lần chọn sau sẽ tải lại
+    }
+    return addressData[file];
+}
+
+// onlyCity: chỉ cho chọn đúng thành phố này (đặt xe: thành phố của xe)
+const newAddress = (init = {}) => ({ city: "", district: "", ward: "", street: "", detail: "", onlyCity: "", touched: false, note: "", ...init });
+
+// Tách địa chỉ đã lưu "chi tiết, phố, phường, quận, thành phố" về từng cấp; null nếu là địa chỉ gõ tay kiểu cũ
+async function parseAddress(text) {
+    const parts = String(text || "").split(", ");
+    const cityName = parts.pop();
+    if (!ADDRESS_CITIES[cityName]) return null;
+    const data = await loadAddressCity(cityName);
+    const districtName = parts.pop(), ward = parts.pop();
+    const district = data.districts.find(d => d.name === districtName);
+    if (!district?.wards.includes(ward) || !parts.length) return null;
+    const street = parts.length > 1 && district.streets.includes(parts[parts.length - 1]) ? parts.pop() : ADDRESS_OTHER;
+    return { city: cityName, district: districtName, ward, street, detail: parts.join(", ") };
+}
+
+function addressFields(id, state) {
+    addrForms[id] = state;
+    const select = (key) => field("", t(ADDRESS_LABELS[key]) + " *", `<select id="${id}_${key}" data-addr="${key}" required></select>`);
+    return `
+        <div class="address-fields" id="${id}">
+            <div class="form-grid">${ADDRESS_LEVELS.map(select).join("")}</div>
+            ${field("", t("addrDetail") + " *", `<input type="text" id="${id}_detail" required maxlength="100" autocomplete="off" value="${esc(state.detail)}">`)}
+            <p class="address-note hidden" id="${id}_note"></p>
+        </div>`;
+}
+
+// Gắn sự kiện rồi điền sẵn địa chỉ đã lưu (nếu có và khách chưa chọn gì)
+function mountAddress(id, savedText = "") {
+    const state = addrForms[id];
+    ADDRESS_LEVELS.forEach((key, i) => {
+        $(`#${id}_${key}`).addEventListener("change", e => {
+            clearError(e.target);
+            state.touched = true;
+            state[key] = e.target.value;
+            // Đổi cấp trên thì các cấp dưới không còn đúng nữa
+            ADDRESS_LEVELS.slice(i + 1).forEach(k => { state[k] = ""; });
+            fillAddress(id);
+        });
+    });
+    $(`#${id}_detail`).addEventListener("input", e => {
+        clearError(e.target);
+        state.touched = true;
+        state.detail = e.target.value;
+    });
+    fillAddress(id);
+    if (!savedText) return;
+    parseAddress(savedText).then(saved => {
+        if (state.touched || addrForms[id] !== state) return;
+        if (!saved) state.note = savedText;                                           // địa chỉ gõ tay kiểu cũ
+        else if (!state.onlyCity || saved.city === state.onlyCity) Object.assign(state, saved);
+        else return;                                                                  // địa chỉ ở thành phố khác với xe
+        fillAddress(id);
+    }).catch(() => { /* fillAddress đã báo lỗi tải danh sách */ });
+}
+
+async function fillAddress(id) {
+    const state = addrForms[id];
+    const el = (key) => $(`#${id}_${key}`);
+    if (!el("city")) return;
+    const put = (key, list, extra = "") => {
+        const hint = t("addrPick", { what: t(ADDRESS_LABELS[key]) });
+        el(key).innerHTML = `<option value="">${esc(hint)}</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("") + extra;
+        el(key).value = state[key];
+        el(key).disabled = !list.length;
+    };
+    el("city").innerHTML = `<option value="">${esc(t("addrPick", { what: t("addrCity") }))}</option>` + Object.keys(ADDRESS_CITIES).map(name =>
+        `<option value="${esc(name)}" ${state.onlyCity && name !== state.onlyCity ? "disabled" : ""}>${esc(city(name))}</option>`).join("");
+    el("city").value = state.city;
+    el("detail").value = state.detail;
+    el("detail").placeholder = t(state.street === ADDRESS_OTHER ? "addrDetailOtherPh" : "addrDetailPh");
+    el("note").textContent = state.note ? t("addrOld", { address: state.note }) : "";
+    el("note").classList.toggle("hidden", !state.note);
+
+    const cityName = state.city;
+    let data = null;
+    if (cityName) {
+        ["district", "ward", "street"].forEach(key => {
+            if (el(key).options.length) return;
+            el(key).innerHTML = `<option value="">${esc(t("addrLoading"))}</option>`;
+            el(key).disabled = true;
+        });
+        try {
+            data = await loadAddressCity(cityName);
+        } catch (_) {
+            if (addrForms[id] === state && state.city === cityName) {
+                state.city = "";
+                showToast(t("addrLoadFail"), "error");
+            }
+        }
+        // Trong lúc chờ tải, form đã đóng / vẽ lại hoặc khách đã đổi thành phố
+        if (addrForms[id] !== state || !el("city") || (data && state.city !== cityName)) return;
+        el("city").value = state.city;
+    }
+    const district = data?.districts.find(d => d.name === state.district);
+    put("district", data ? data.districts.map(d => d.name) : []);
+    put("ward", district ? district.wards : []);
+    put("street", district ? district.streets : [], district ? `<option value="${ADDRESS_OTHER}">${esc(t("addrOtherStreet"))}</option>` : "");
+}
+
+function validateAddress(id, bad) {
+    const state = addrForms[id];
+    ADDRESS_LEVELS.forEach(key => {
+        const el = $(`#${id}_${key}`);
+        clearError(el);
+        if (!state[key]) bad(el, t("addrPick", { what: t(ADDRESS_LABELS[key]) }));
+    });
+    const detail = $(`#${id}_detail`);
+    clearError(detail);
+    state.detail = detail.value = detail.value.replace(/\s+/g, " ").trim().normalize("NFC");
+    if (!state.detail) bad(detail, t("errAddrDetail"));
+    else if (!/[\p{L}\p{N}]/u.test(state.detail)) bad(detail, t("errAddrDetailChars"));
+    else if (state.street === ADDRESS_OTHER && !/\p{L}{2,}/u.test(state.detail)) bad(detail, t("errAddrStreet"));
+}
+
+function addressValue(id) {
+    const { city, district, ward, street, detail } = addrForms[id];
+    return { city, district, ward, street, detail };
+}
 
 const cleanName = (v) => String(v ?? "").replace(/[^\p{L}\p{M}\s]/gu, "").replace(/\s{2,}/g, " ").replace(/^\s+/, "");
-const cleanPhone = (v) => String(v ?? "").replace(/\D/g, "").slice(0, PHONE_MAX);
+const cleanPhone = (v) => {
+    const digits = String(v ?? "").replace(/\D/g, "").replace(/^84(?=\d{9})/, "0");
+    return digits.slice(0, digits.startsWith("84") ? 11 : 10);
+};
 
 // Lọc ký tự không hợp lệ ngay khi gõ/dán và báo cho khách biết vì sao ký tự bị bỏ
 function restrictInput(input, clean, errKey) {
@@ -1175,21 +1441,22 @@ function restrictInput(input, clean, errKey) {
 
 function validateBooking() {
     const name = $("#b_name"), phone = $("#b_phone"), email = $("#b_email");
-    const start = $("#bookingStart"), end = $("#bookingEnd"), address = $("#b_address");
-    [name, phone, email, start, end, address].forEach(clearError);
+    const start = $("#bookingStart"), end = $("#bookingEnd");
+    [name, phone, email, start, end].forEach(clearError);
     let firstBad = null;
     const bad = (el, msg) => { setError(el, msg); firstBad = firstBad || el; };
 
     name.value = name.value.trim().normalize("NFC");
-    if (!name.value) bad(name, t("errName"));
-    else if (!NAME_RE.test(name.value)) bad(name, t("errNameChars"));
-    if (!PHONE_RE.test(phone.value)) bad(phone, /\D/.test(phone.value) ? t("errPhoneChars") : t("errPhone"));
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) bad(email, t("errEmail"));
-    if (!start.value || start.value < todayStr()) bad(start, t("errPast"));
-    if (!end.value || end.value <= start.value) bad(end, t("errDates"));
-    address.value = cleanAddress(address.value);
-    const addressErr = addressError(address.value);
-    if (addressErr) bad(address, addressErr);
+    // Email lấy từ tài khoản (ô chỉ đọc) nên không cần kiểm tra lại ở đây
+    if (nameError(name.value)) bad(name, nameError(name.value));
+    if (phoneError(phone.value)) bad(phone, phoneError(phone.value));
+    if (!start.value) bad(start, t("errDateEmpty"));
+    else if (start.value < todayStr()) bad(start, t("errPast"));
+    else if (start.value > maxStartStr()) bad(start, t("errTooFar"));
+    if (!end.value) bad(end, t("errDateEmpty"));
+    else if (end.value <= start.value) bad(end, t("errDates"));
+    else if (start.value && dateDiff(start.value, end.value) > 90) bad(end, t("errTooLong"));
+    validateAddress("b_addr", bad);
 
     // Hình thức thanh toán: bắt buộc chọn 1 trong các nút
     const payBox = $("#bookingPayMethods");
@@ -1223,8 +1490,7 @@ async function submitBooking(event) {
         carId: Number($("#bookingCarId").value),
         startDate: $("#bookingStart").value,
         endDate: $("#bookingEnd").value,
-        location: $("#bookingLocation").value,
-        deliveryAddress: $("#b_address").value,
+        deliveryAddress: addressValue("b_addr"),
         paymentMethod: $("#bookingPayMethod").value
     };
     try {
@@ -1234,9 +1500,15 @@ async function submitBooking(event) {
         store(CONTACT_KEY, JSON.stringify({ name: data.customerName, phone: data.customerPhone, email: auth.customer.email }));
         showBookingSuccess(booking);
         showToast(t("bookedToast", { id: String(booking.id).slice(-5) }), "success");
-        loadCars();
+        loadCars(true);
     } catch (err) {
         showToast(err.message, "error");
+        if (err.status === 401) {   // hết phiên giữa chừng: đăng nhập lại rồi mở lại đúng xe này
+            pendingBookingCarId = data.carId;
+            closeModal("bookingModal");
+            setTimeout(() => openAuth("login", true), 220);
+            return;
+        }
         btn.classList.remove("loading");
         btn.disabled = false;
     }
@@ -1252,7 +1524,6 @@ function showBookingSuccess(b) {
         <div class="booking-summary success-details">
             <div class="summary-row"><span>${esc(t("car"))}</span><strong>${esc(b.carName)}</strong></div>
             <div class="summary-row"><span>${esc(t("dates"))}</span><span>${esc(fmtDate(b.startDate))} → ${esc(fmtDate(b.endDate))}</span></div>
-            <div class="summary-row"><span>${esc(t("pickupLocation"))}</span><span>${esc(city(b.location))}</span></div>
             ${b.deliveryAddress ? `<div class="summary-row"><span>${esc(t("addressLabel"))}</span><span class="summary-address">${esc(b.deliveryAddress)}</span></div>` : ""}
             ${b.paymentMethod ? `<div class="summary-row"><span>${esc(t("payLabel"))}</span><span>${esc(payMethod(b.paymentMethod))}</span></div>` : ""}
             <div class="summary-row total"><span>${esc(t("total"))}</span><strong>${esc(money(b.total))}</strong></div>
@@ -1352,11 +1623,31 @@ function bookingRows(list) {
                 <span class="status ${statusClass(b.status)}">${esc(statusLabel(b.status))}</span>
             </div>
             <small>${icon("calendar")} ${esc(fmtDate(b.startDate))} → ${esc(fmtDate(b.endDate))}</small>
-            <small>${icon("pin")} ${esc(b.deliveryAddress ? `${b.deliveryAddress} · ${city(b.location)}` : city(b.location))}</small>
+            <small>${icon("pin")} ${esc(!b.deliveryAddress ? city(b.location) : b.deliveryAddress.endsWith(b.location) ? b.deliveryAddress : `${b.deliveryAddress} · ${city(b.location)}`)}</small>
             ${b.payment ? `<small class="pay-line pay-${esc(b.payment.status)}">${icon("tag")} ${esc(t("payLabel"))}: ${esc(b.payment.method ? payMethod(b.payment.method) : t("payMethodTbd"))} · <b>${esc(t("pay_" + b.payment.status))}</b></small>`
                 : (b.status === "pending" && b.paymentMethod ? `<small class="pay-line pay-pending">${icon("tag")} ${esc(t("payLabel"))}: ${esc(payMethod(b.paymentMethod))} · <b>${esc(t("pay_pending"))}</b></small>` : "")}
             <div class="booking-row-total"><span>${esc(t("total"))}</span><strong>${esc(money(b.total))}</strong></div>
+            ${b.status === "pending" ? `<button type="button" class="link-btn booking-cancel" data-cancel-booking="${Number(b.id)}">${esc(t("cancelBooking"))}</button>` : ""}
         </div>`).join("");
+}
+
+// Bấm lần đầu để hỏi lại, bấm lần nữa mới hủy
+async function cancelMyBooking(btn) {
+    if (!btn.dataset.sure) {
+        btn.dataset.sure = "1";
+        btn.textContent = t("cancelBookingSure");
+        setTimeout(() => { if (btn.isConnected && !btn.disabled) { delete btn.dataset.sure; btn.textContent = t("cancelBooking"); } }, 4000);
+        return;
+    }
+    btn.disabled = true;
+    try {
+        await API.cancelBooking(btn.dataset.cancelBooking);
+        showToast(t("cancelBookingDone"), "success");
+        loadCars(true);
+    } catch (err) {
+        showToast(err.message, "error");
+    }
+    loadMyBookings();
 }
 
 /* ================== Tài khoản khách hàng ================== */
@@ -1409,7 +1700,9 @@ function renderAuthUI() {
     if (mobile) mobile.textContent = label;
 }
 
-function openAuth(tab = "login") {
+// keepPending: đăng nhập để đặt tiếp xe vừa chọn. Mở từ chỗ khác thì bỏ xe đã chọn dở trước đó
+function openAuth(tab = "login", keepPending = false) {
+    if (!keepPending) pendingBookingCarId = null;
     setMenu(false);
     authTab = tab;
     renderAuth();
@@ -1439,7 +1732,7 @@ function renderAuth(keepValues = false) {
             ${field("a_name", t("fullName") + " *", `<input type="text" id="a_name" required autocomplete="name" maxlength="100" placeholder="${esc(t("namePh"))}" value="${esc(cleanName(prev?.name || saved.name || ""))}">`)}
             ${field("a_phone", t("phone") + " *", `<input type="tel" id="a_phone" required autocomplete="tel" inputmode="numeric" maxlength="${PHONE_MAX}" placeholder="0912345678" value="${esc(cleanPhone(prev?.phone || saved.phone || ""))}">`)}
         </div>`}
-        ${field("a_email", "Email *", `<input type="email" id="a_email" required autocomplete="email" inputmode="email" placeholder="ten@gmail.com" value="${esc(prev?.email || saved.email || "")}">`)}
+        ${field("a_email", "Email *", `<input type="email" id="a_email" required maxlength="150" autocomplete="email" inputmode="email" placeholder="ten@gmail.com" value="${esc(prev?.email || saved.email || "")}">`)}
         ${field("a_password", t("authPassword") + " *", `<input type="password" id="a_password" required autocomplete="${isLogin ? "current-password" : "new-password"}" placeholder="${esc(t("authPasswordPh"))}" value="${esc(prev?.password || "")}">`)}
         ${isLogin ? `<p class="auth-forgot"><button type="button" class="link-btn" id="forgotPwdBtn">${esc(t("authForgot"))}</button></p>
         <div class="inline-message hidden" id="authForgotNote">${icon("headset")} <span>${esc(t("authForgotHelp"))}</span></div>` : ""}
@@ -1475,12 +1768,14 @@ function validateAuth(isLogin) {
 
     if (!isLogin) {
         name.value = name.value.trim().normalize("NFC");
-        if (!name.value) bad(name, t("errName"));
-        else if (!NAME_RE.test(name.value)) bad(name, t("errNameChars"));
-        if (!PHONE_RE.test(phone.value)) bad(phone, /\D/.test(phone.value) ? t("errPhoneChars") : t("errPhone"));
+        if (nameError(name.value)) bad(name, nameError(name.value));
+        if (phoneError(phone.value)) bad(phone, phoneError(phone.value));
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) bad(email, t("errEmail"));
-    if (password.value.length < 6) bad(password, t("errPassword"));
+    email.value = email.value.trim();
+    if (emailError(email.value)) bad(email, emailError(email.value));
+    // Đăng nhập chỉ cần có mật khẩu, quy tắc độ dài chỉ áp dụng khi đặt mật khẩu mới
+    const pwdErr = isLogin ? (password.value ? "" : t("errPasswordEmpty")) : newPasswordError(password.value);
+    if (pwdErr) bad(password, pwdErr);
 
     firstBad?.focus();
     return !firstBad;
@@ -1515,7 +1810,7 @@ async function submitAuth(event) {
             refreshBookingAfterAuth();
         }
     } catch (err) {
-        showToast(err.message, "error");
+        showServerError(err, { "Email này đã được đăng ký": "#a_email", "Email hoặc mật khẩu không đúng": "#a_password" });
     } finally {
         btn.classList.remove("loading");
         btn.disabled = false;
@@ -1526,7 +1821,6 @@ async function submitAuth(event) {
 function refreshBookingAfterAuth() {
     if ($("#bookingModal").classList.contains("hidden") || bookingCarId == null || !$("#bookingForm")) return;
     openBooking(bookingCarId, false, {
-        location: $("#bookingLocation").value,
         start: $("#bookingStart").value,
         end: $("#bookingEnd").value
     });
@@ -1543,19 +1837,30 @@ async function openAccount() {
     if (!auth) { openAuth("login"); return; }
     lastAccount = null;
     addressEditing = false;
+    pwdEditing = false;
     renderAccount();
     openModal("accountModal");
+    loadMyBookings();
+}
+
+async function loadMyBookings() {
     try {
         lastAccount = await API.myBookings();
     } catch (err) {
+        if (!auth) {   // phiên cũ hết hiệu lực
+            closeModal("accountModal");
+            showToast(err.message, "error");
+            setTimeout(() => openAuth("login"), 220);
+            return;
+        }
         lastAccount = { bookings: [], member: null, error: err.message };
     }
     if (auth) renderAccount();
 }
 
-let addressEditing = false;   // đang mở ô sửa địa chỉ trong popup tài khoản
+let addressEditing = false;   // đang mở form sửa địa chỉ trong popup tài khoản
 
-function renderAddressBox(draft) {
+function renderAddressBox() {
     const saved = auth.customer.address || "";
     if (!addressEditing) return `
         <div class="address-text">${icon("pin")}<div><small>${esc(t("addressLabel"))}</small>
@@ -1563,9 +1868,11 @@ function renderAddressBox(draft) {
         <button type="button" class="link-btn" id="addressEditBtn">${esc(saved ? t("addressEdit") : t("addressAdd"))}</button>`;
     return `
         <form id="addressForm" novalidate>
-            ${field("acc_address", t("addressLabel"), `<input type="text" id="acc_address" autocomplete="street-address" maxlength="${ADDRESS_MAX}" placeholder="${esc(t("addressPh"))}" value="${esc(draft ?? saved)}">`)}
+            <p class="form-section-title">${esc(t("addressLabel"))}</p>
+            ${addressFields("acc_addr", addrForms.acc_addr)}
             <p class="address-note">${esc(t("addressEditNote"))}</p>
             <div class="address-actions">
+                ${saved ? `<button type="button" class="btn btn-ghost address-remove" id="addressRemoveBtn">${esc(t("addressRemove"))}</button>` : ""}
                 <button type="button" class="btn btn-light" id="addressCancelBtn">${esc(t("addressCancel"))}</button>
                 <button type="submit" class="btn btn-primary" id="addressSaveBtn">${esc(t("addressSave"))}</button>
             </div>
@@ -1575,18 +1882,16 @@ function renderAddressBox(draft) {
 function bindAddressBox() {
     const redraw = () => { $("#addressBox").innerHTML = renderAddressBox(); bindAddressBox(); };
     if (!addressEditing) {
-        $("#addressEditBtn").onclick = () => { addressEditing = true; redraw(); $("#acc_address").focus(); };
+        $("#addressEditBtn").onclick = () => {
+            addressEditing = true;
+            addrForms.acc_addr = newAddress();
+            redraw();
+            $("#acc_addr_city").focus();
+        };
         return;
     }
-    const input = $("#acc_address");
-    input.addEventListener("input", () => clearError(input));
-    $("#addressCancelBtn").onclick = () => { addressEditing = false; redraw(); $("#addressEditBtn").focus(); };
-    $("#addressForm").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const address = cleanAddress(input.value);
-        const err = address ? addressError(address) : "";   // để trống = xóa địa chỉ đã lưu
-        if (err) { setError(input, err); input.focus(); return; }
-        const btn = $("#addressSaveBtn");
+    mountAddress("acc_addr", auth.customer.address);
+    const save = async (address, btn) => {
         btn.classList.add("loading");
         btn.disabled = true;
         try {
@@ -1600,13 +1905,82 @@ function bindAddressBox() {
             btn.classList.remove("loading");
             btn.disabled = false;
         }
+    };
+    $("#addressCancelBtn").onclick = () => { addressEditing = false; redraw(); $("#addressEditBtn").focus(); };
+    if ($("#addressRemoveBtn")) $("#addressRemoveBtn").onclick = e => save(null, e.currentTarget);
+    $("#addressForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        let firstBad = null;
+        validateAddress("acc_addr", (el, msg) => { setError(el, msg); firstBad = firstBad || el; });
+        if (firstBad) { firstBad.focus(); return; }
+        save(addressValue("acc_addr"), $("#addressSaveBtn"));
     });
+}
+
+/* ---------- Khách tự đổi mật khẩu ---------- */
+
+let pwdEditing = false;
+
+function renderPwdBox() {
+    if (!pwdEditing) return `
+        <div class="address-text">${icon("shield")}<div><small>${esc(t("pwdLabel"))}</small>
+            <span class="muted">${esc(t("pwdHint"))}</span></div></div>
+        <button type="button" class="link-btn" id="pwdEditBtn">${esc(t("pwdChange"))}</button>`;
+    const input = (id, label, auto) => field(id, t(label) + " *", `<input type="password" id="${id}" required autocomplete="${auto}">`);
+    return `
+        <form id="pwdForm" novalidate>
+            <p class="form-section-title">${esc(t("pwdChange"))}</p>
+            <input type="text" class="hidden" autocomplete="username" value="${esc(auth.customer.email)}" tabindex="-1" aria-hidden="true">
+            ${input("p_old", "pwdOld", "current-password")}
+            ${input("p_new", "pwdNew", "new-password")}
+            ${input("p_again", "pwdAgain", "new-password")}
+            <div class="address-actions">
+                <button type="button" class="btn btn-light" id="pwdCancelBtn">${esc(t("addressCancel"))}</button>
+                <button type="submit" class="btn btn-primary" id="pwdSaveBtn">${esc(t("pwdChange"))}</button>
+            </div>
+        </form>`;
+}
+
+function bindPwdBox() {
+    const redraw = (editing) => { pwdEditing = editing; $("#pwdBox").innerHTML = renderPwdBox(); bindPwdBox(); };
+    if (!pwdEditing) {
+        $("#pwdEditBtn").onclick = () => { redraw(true); $("#p_old").focus(); };
+        return;
+    }
+    const old = $("#p_old"), next = $("#p_new"), again = $("#p_again");
+    [old, next, again].forEach(el => { el.oninput = () => clearError(el); });
+    $("#pwdCancelBtn").onclick = () => { redraw(false); $("#pwdEditBtn").focus(); };
+    $("#pwdForm").onsubmit = async (event) => {
+        event.preventDefault();
+        [old, next, again].forEach(clearError);
+        let firstBad = null;
+        const bad = (el, msg) => { setError(el, msg); firstBad = firstBad || el; };
+        if (!old.value) bad(old, t("pwdNeedOld"));
+        if (newPasswordError(next.value)) bad(next, newPasswordError(next.value));
+        else if (next.value === old.value) bad(next, t("pwdSame"));
+        else if (again.value !== next.value) bad(again, t("pwdMismatch"));
+        if (firstBad) { firstBad.focus(); return; }
+        const btn = $("#pwdSaveBtn");
+        btn.classList.add("loading");
+        btn.disabled = true;
+        try {
+            // Các phiên khác bị đăng xuất; phiên này nhận token mới
+            const { token, customer } = await API.changePassword(old.value, next.value);
+            saveAuth({ token, customer });
+            if ($("#pwdBox")) redraw(false);
+            showToast(t("pwdChanged"), "success");
+        } catch (e) {
+            showServerError(e, { "Mật khẩu hiện tại không đúng": "#p_old" });
+            btn.classList.remove("loading");
+            btn.disabled = false;
+        }
+    };
 }
 
 function renderAccount() {
     if (!auth) return;
-    // Danh sách đơn tải xong sẽ vẽ lại popup: giữ địa chỉ khách đang gõ dở
-    const addressDraft = addressEditing ? $("#acc_address")?.value : undefined;
+    const pwdTyping = pwdEditing ? $("#pwdBox") : null;   // danh sách đơn tải xong sẽ vẽ lại popup: giữ ô mật khẩu đang gõ
+    // Danh sách đơn tải xong sẽ vẽ lại popup: địa chỉ khách đang chọn dở nằm trong addrForms nên không bị mất
     const c = auth.customer;
     const data = lastAccount;
     const list = data?.bookings || [];
@@ -1627,13 +2001,16 @@ function renderAccount() {
             <p>${icon("phone")} ${esc(c.phone)}</p>
         </div>
     </div>
-    <div class="address-box" id="addressBox">${renderAddressBox(addressDraft)}</div>
+    <div class="address-box" id="addressBox">${renderAddressBox()}</div>
+    <div class="address-box" id="pwdBox">${renderPwdBox()}</div>
     <div class="lookup-results">${body}</div>
     <div class="account-actions">
         <button class="btn btn-light" id="logoutBtn">${esc(t("authLogout"))}</button>
         <button class="btn btn-primary" id="accountBookBtn">${icon("car")} ${esc(t("accountBookNow"))}</button>
     </div>`;
     bindAddressBox();
+    if (pwdTyping) $("#pwdBox").replaceWith(pwdTyping);
+    else bindPwdBox();
     $("#logoutBtn").onclick = logout;
     $("#accountBookBtn").onclick = () => { closeModal("accountModal"); jumpToCars(); };
 }
@@ -1751,7 +2128,7 @@ function bindEvents() {
         $("#cars").scrollIntoView({ behavior: "smooth" });
     });
     // Đổi ngày thì cập nhật luôn tiền tạm tính trên từng thẻ xe
-    const onDates = () => { syncDateInputs(); if (cars.length) renderCars(); };
+    const onDates = () => { syncDateInputs(); loadCars(true); };
     $("#startDate").addEventListener("change", onDates);
     $("#endDate").addEventListener("change", onDates);
     $("#locationFilter").onchange = renderCars;
@@ -1803,6 +2180,11 @@ function bindEvents() {
         if (!btn) return;
         closeModal("carModal");
         openBooking(Number(btn.dataset.book));
+    });
+
+    $("#accountContent").addEventListener("click", e => {
+        const btn = e.target.closest("[data-cancel-booking]");
+        if (btn) cancelMyBooking(btn);
     });
 
     $("#cityGrid").addEventListener("click", e => {

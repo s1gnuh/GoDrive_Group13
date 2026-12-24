@@ -49,7 +49,7 @@ T::test("thêm xe hợp lệ, mặc định trạng thái available", function (
 
 T::test("biên của giá thuê", function () {
     $tok = T::login();
-    $post = fn($v) => T::req("POST", "/api/products.php", ["name" => "G", "price" => $v], $tok);
+    $post = fn($v) => T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "G", "price" => $v], $tok);
     T::err($post(0), 400, "Giá thuê", "giá 0");
     T::err($post(-1), 400, "Giá thuê", "giá âm");
     T::code($post(1), 200, "giá 1 đ");
@@ -59,7 +59,7 @@ T::test("biên của giá thuê", function () {
 
 T::test("biên của số chỗ", function () {
     $tok = T::login();
-    $post = fn($v) => T::req("POST", "/api/products.php", ["name" => "S", "price" => 500000, "seats" => $v], $tok);
+    $post = fn($v) => T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "S", "price" => 500000, "seats" => $v], $tok);
     T::err($post(0), 400, "Số chỗ", "0 chỗ");
     T::err($post(-3), 400, "Số chỗ", "số chỗ âm");
     T::code($post(1), 200, "1 chỗ");
@@ -69,23 +69,24 @@ T::test("biên của số chỗ", function () {
 
 T::test("điểm đánh giá bị kẹp về khoảng 0–5", function () {
     $tok = T::login();
-    $mk = fn($v) => T::req("POST", "/api/products.php", ["name" => "R", "price" => 500000, "rating" => $v], $tok)["json"];
+    $mk = fn($v) => T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "R", "price" => 500000, "rating" => $v], $tok)["json"];
     T::same($mk(9)["rating"], 5, "9 -> 5");
     T::same($mk(-2)["rating"], 0, "-2 -> 0");
     T::same($mk(4.25)["rating"], 4.3, "4.25 -> làm tròn theo DECIMAL(2,1)");
 });
 
-T::test("tên xe quá dài bị cắt còn 100 ký tự, tên rỗng bị từ chối", function () {
+T::test("tên xe quá dài hoặc rỗng bị từ chối, đúng 100 ký tự thì nhận", function () {
     $tok = T::login();
-    T::err(T::req("POST", "/api/products.php", ["name" => "   ", "price" => 500000], $tok), 400, "Tên xe");
-    $long = str_repeat("Đ", 150);   // ký tự nhiều byte: phải cắt theo KÝ TỰ, không theo byte
-    $c = T::code(T::req("POST", "/api/products.php", ["name" => $long, "price" => 500000], $tok), 200)["json"];
-    T::eq(mb_strlen($c["name"]), 100, "độ dài tên sau khi cắt");
+    T::err(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "   ", "price" => 500000], $tok), 400, "Tên xe");
+    T::err(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => str_repeat("Đ", 101), "price" => 500000], $tok), 400, "Tên xe tối đa 100");
+    $long = str_repeat("Đ", 100);   // ký tự nhiều byte: phải đếm theo KÝ TỰ, không theo byte
+    $c = T::code(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => $long, "price" => 500000], $tok), 200)["json"];
+    T::eq(mb_strlen($c["name"]), 100, "giữ đủ 100 ký tự");
 });
 
 T::test("link ảnh chỉ nhận http(s) và tối đa 2000 ký tự", function () {
     $tok = T::login();
-    $img = fn($v) => T::req("POST", "/api/products.php", ["name" => "I", "price" => 500000, "image" => $v], $tok);
+    $img = fn($v) => T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "I", "price" => 500000, "image" => $v], $tok);
     T::code($img(""), 200, "để trống");
     T::code($img("http://example.com/a.jpg"), 200, "http");
     T::code($img("https://example.com/a.jpg"), 200, "https");
@@ -100,16 +101,16 @@ T::test("link ảnh chỉ nhận http(s) và tối đa 2000 ký tự", function 
 T::test("loại xe và màu chỉ nhận giá trị trong danh sách", function () {
     $tok = T::login();
     foreach (["Sedan", "SUV", "Hatchback"] as $t) {
-        T::code(T::req("POST", "/api/products.php", ["name" => "T", "price" => 500000, "type" => $t], $tok), 200, "loại $t");
+        T::code(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "T", "price" => 500000, "type" => $t], $tok), 200, "loại $t");
     }
     foreach (["Coupe", "sedan", "SUV ", ""] as $t) {
-        T::err(T::req("POST", "/api/products.php", ["name" => "T", "price" => 500000, "type" => $t], $tok), 400, "Loại xe", "loại \"$t\"");
+        T::err(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "T", "price" => 500000, "type" => $t], $tok), 400, "Loại xe", "loại \"$t\"");
     }
     foreach (["", "purple", "blue", "red", "white", "black", "silver", "teal", "orange"] as $c) {
-        T::code(T::req("POST", "/api/products.php", ["name" => "C", "price" => 500000, "color" => $c], $tok), 200, "màu \"$c\"");
+        T::code(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "C", "price" => 500000, "color" => $c], $tok), 200, "màu \"$c\"");
     }
     foreach (["hong", "BLUE", "#fff"] as $c) {
-        T::err(T::req("POST", "/api/products.php", ["name" => "C", "price" => 500000, "color" => $c], $tok), 400, "Màu xe", "màu \"$c\"");
+        T::err(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "C", "price" => 500000, "color" => $c], $tok), 400, "Màu xe", "màu \"$c\"");
     }
 });
 
@@ -162,5 +163,16 @@ T::test("xóa xe: đơn và lịch bảo trì cũ vẫn còn, giữ tên xe đã
     $one = current(array_filter($out, fn($x) => $x["id"] === 101));
     T::eq($one["carId"], null, "JSON trả về carId = null");
     T::eq($one["carName"], "Mazda CX-5", "JSON vẫn có carName");
+    T::seed();
+});
+
+T::test("địa điểm của xe chỉ nhận 3 thành phố phục vụ", function () {
+    T::seed();
+    $tok = T::login();
+    foreach (["Sao Hỏa", "Hải Phòng", "hà nội"] as $x) {
+        T::err(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "X", "price" => 500000, "location" => $x], $tok), 400, "Địa điểm phải là", $x);
+        T::err(T::req("PUT", "/api/products.php?id=1", ["location" => $x], $tok), 400, "Địa điểm phải là", "sửa: $x");
+    }
+    T::code(T::req("PUT", "/api/products.php?id=3", ["location" => "Đà Nẵng"], $tok), 200, "xe không còn đơn nào");
     T::seed();
 });

@@ -113,8 +113,8 @@ Toàn bộ viết bằng **HTML, CSS, JavaScript thuần và PHP 8**, dữ liệ
 |---|---|
 | **Tìm xe** | Lọc theo dáng xe (Sedan / SUV / Hatchback), hãng và thành phố; sắp xếp theo giá hoặc độ nổi bật; dải hãng xe và thẻ thành phố để chọn nhanh |
 | **Hiển thị xe** | Ảnh thật hoặc hình minh họa SVG theo dáng xe và màu sơn; popup chi tiết có thông số, quyền lợi và xe tương tự |
-| **Đặt xe** | Cần đăng nhập; khách tự chọn hình thức thanh toán (không phải tiền mặt thì hiện mã QR minh họa, không quét được); tổng tiền tự tính (giá/ngày × số ngày); họ tên chỉ chữ cái, số điện thoại 9–10 số; chặn đặt trùng lịch; tối đa 90 ngày |
-| **Địa chỉ giao xe** | Bắt buộc khi đặt xe; đặt thành công thì lưu vào tài khoản, lần sau điền sẵn, khách tự đổi trong **Đơn của tôi**. Mỗi đơn giữ địa chỉ riêng |
+| **Đặt xe** | Cần đăng nhập; khách tự chọn hình thức thanh toán (không phải tiền mặt thì hiện mã QR minh họa, không quét được); tổng tiền tự tính (giá/ngày × số ngày); họ tên chỉ chữ cái, số di động 10 số; chặn đặt trùng lịch; tối đa 90 ngày |
+| **Địa chỉ giao xe** | Chọn từ danh sách: thành phố (chỉ Hà Nội, Đà Nẵng, TP. Hồ Chí Minh) → quận/huyện → phường/xã → đường/phố, và một ô ghi chi tiết. Xe ở thành phố nào chỉ giao trong thành phố đó. Đặt thành công thì lưu vào tài khoản, lần sau điền sẵn, khách tự đổi trong **Đơn của tôi**. Mỗi đơn giữ địa chỉ riêng |
 | **Đơn của tôi** | Đăng nhập để xem đơn của chính mình: trạng thái đơn, **tình trạng thanh toán**, **hạng thành viên** và tổng tiền đã thuê |
 | **Trải nghiệm** | Việt ↔ Anh, sáng ↔ tối (lần đầu theo máy), tối ưu cho điện thoại, popup hướng dẫn, nút tải lại bản mới nhất |
 
@@ -241,7 +241,7 @@ Thông tin kết nối (host, user, mật khẩu, tên database) nằm trong `ap
 ### Đặt xe
 
 1. Bấm **Đặt xe** trên thẻ (hoặc **Đặt xe này** trong popup chi tiết).
-2. Nhập họ tên (chỉ chữ cái), số điện thoại (9–10 số) và email.
+2. Nhập họ tên (chỉ chữ cái), số di động 10 số và email.
 3. Chọn địa điểm, ngày nhận và trả xe (tối đa 90 ngày), kiểm tra **Tổng cộng** rồi bấm **Xác nhận đặt xe**.
 4. Ghi lại **mã đơn**. Đơn ở trạng thái **Chờ xác nhận** cho tới khi được duyệt.
 
@@ -257,7 +257,7 @@ Thông tin kết nối (host, user, mật khẩu, tên database) nằm trong `ap
 
 - Dùng các tab (**Tất cả / Chờ duyệt / Đã xác nhận / Đã hủy**) và ô tìm kiếm (mã đơn, tên, số điện thoại, email, tên xe).
 - **Duyệt** mở hộp thoại: chọn **hình thức thanh toán** (tiền mặt, chuyển khoản, thẻ tín dụng, MoMo, ZaloPay, VNPay), chọn **đã thu** hoặc **chưa thu tiền**, thêm ghi chú nếu cần rồi xác nhận.
-- **Bàn giao** chuyển xe sang *Đang thuê*; khi khách trả xe, vào **Đội xe** đổi về *Sẵn sàng*.
+- **Bàn giao** chuyển xe sang *Đang thuê* (từ ngày nhận xe, mỗi xe chỉ giao cho một đơn); khi khách trả xe, bấm **Nhận lại xe** để xe về *Sẵn sàng*.
 - **Hủy** luôn có hộp thoại xác nhận; hủy đơn đã duyệt sẽ hoàn tiền hoặc bỏ giao dịch tương ứng.
 
 ### Thanh toán
@@ -313,6 +313,7 @@ Script gắn số phiên bản mới vào `version.json` và các link `?v=` tro
 ├── js/
 │   ├── app.js            # Logic trang khách + bản dịch
 │   ├── admin.js          # Logic trang quản trị + bản dịch
+│   ├── addr/             # Quận, phường, phố của 3 thành phố (địa giới 2019, MIT)
 │   ├── car-art.js        # Hình minh họa xe SVG dùng chung
 │   └── brand-logos.js    # Logo chính thức hãng xe (img/brands/), dùng chung
 ├── img/brands/           # File logo PNG dùng bởi brand-logos.js
@@ -366,18 +367,21 @@ Mọi endpoint trả về JSON. Endpoint cần đăng nhập đọc header `Auth
 
 | Endpoint | Phương thức | Mô tả | Cần đăng nhập |
 |---|---|---|---|
-| `api/products.php` | GET | Danh sách xe | — |
+| `api/products.php` | GET | Danh sách xe; kèm `startDate`, `endDate` thì mỗi xe có thêm `bookable` | — |
 | `api/products.php` | POST · PUT · DELETE | Thêm, sửa, xóa xe | ✔ |
 | `api/products.php?action=status&id=` | PATCH | Đổi trạng thái xe | ✔ |
 | `api/auth.php?action=register` · `login` | POST | Khách đăng ký / đăng nhập | — |
 | `api/auth.php?action=me` | GET | Thông tin khách đang đăng nhập | Khách |
-| `api/auth.php?action=address` | PATCH | Đổi địa chỉ giao xe đã lưu (rỗng = xóa) | Khách |
+| `api/auth.php?action=change-password` | POST | Khách tự đổi mật khẩu | Khách |
+| `api/auth.php?action=address` | PATCH | Đổi địa chỉ giao xe đã lưu (`null` = xóa) | Khách |
 | `api/orders.php` | POST | Khách đặt xe (bắt buộc `paymentMethod`, `deliveryAddress`) | Khách |
 | `api/orders.php?action=lookup` | GET | Đơn, tình trạng thanh toán và hạng của khách đang đăng nhập | Khách |
 | `api/users.php?action=reset-password&id=` | POST | Cấp mật khẩu tạm cho khách | ✔ |
 | `api/orders.php` | GET | Toàn bộ đơn | ✔ |
 | `api/orders.php?id=` | PATCH | Duyệt (`status`, `paymentMethod`, `paymentStatus`, `paymentNote`) hoặc hủy | ✔ |
+| `api/orders.php?action=cancel&id=` | PATCH | Khách tự hủy đơn chờ duyệt | Khách |
 | `api/orders.php?action=mark-rented&id=` | PATCH | Bàn giao xe | ✔ |
+| `api/orders.php?action=mark-returned&id=` | PATCH | Nhận lại xe | ✔ |
 | `api/users.php` | GET | Khách hàng kèm hạng và thứ hạng | ✔ |
 | `api/users.php?action=payments` | GET | Giao dịch (đã đồng bộ với đơn) | ✔ |
 | `api/users.php?action=payments&id=` | PATCH | Sửa `method`, `status`, `amount` / `syncAmount`, `paidAt`, `note` | ✔ |

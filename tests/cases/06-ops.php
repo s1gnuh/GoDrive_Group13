@@ -35,7 +35,7 @@ T::test("thêm lịch bảo dưỡng: xe sai, ngày sai, chi phí âm, trạng t
     T::err(T::req("POST", "/api/users.php?action=maintenance",
         ["carId" => 4, "startDate" => "2027-03-10", "endDate" => "2027-03-09"], $tok), 400, "Ngày bảo trì", "kết thúc trước bắt đầu");
     T::code(T::req("POST", "/api/users.php?action=maintenance",
-        ["carId" => 4, "startDate" => "2027-03-10", "endDate" => "2027-03-10"], $tok), 200, "cùng ngày thì hợp lệ");
+        ["carId" => 4, "type" => "Rửa xe", "startDate" => "2027-03-10", "endDate" => "2027-03-10"], $tok), 200, "cùng ngày thì hợp lệ");
     T::err(T::req("POST", "/api/users.php?action=maintenance", ["carId" => 4, "cost" => -1], $tok), 400, "Chi phí");
     T::err(T::req("POST", "/api/users.php?action=maintenance", ["carId" => 4, "status" => "dang-lam"], $tok), 400, "Trạng thái");
     T::err(T::req("POST", "/api/users.php?action=maintenance", ["carId" => 4]), 401, null, "không token");
@@ -47,7 +47,7 @@ T::test("bắt đầu bảo dưỡng khóa xe, hoàn tất mở lại xe", funct
     $m = T::code(T::req("POST", "/api/users.php?action=maintenance", ["carId" => 5, "type" => "Kiểm tra phanh"], $tok), 200)["json"];
     T::code(T::req("PATCH", "/api/users.php?action=maintenance&id=" . $m["id"], ["status" => "in_progress"], $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "maintenance", "xe bị khóa khi đang bảo dưỡng");
-    T::err(book(bk(["carId" => 5])), 400, "Xe không khả dụng", "khách không đặt được xe đang bảo dưỡng");
+    T::err(book(bk(["carId" => 5, "startDate" => d(0), "endDate" => d(1)])), 400, "lịch bảo dưỡng", "khách không đặt được xe đang bảo dưỡng");
     T::code(T::req("PATCH", "/api/users.php?action=maintenance&id=" . $m["id"], ["status" => "completed"], $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "available", "hoàn tất thì xe sẵn sàng lại");
 });
@@ -55,7 +55,7 @@ T::test("bắt đầu bảo dưỡng khóa xe, hoàn tất mở lại xe", funct
 T::test("hoàn tất bảo dưỡng KHÔNG cướp xe đang được thuê", function () {
     T::seed();
     $tok = T::login();
-    $m = T::code(T::req("POST", "/api/users.php?action=maintenance", ["carId" => 2], $tok), 200)["json"];   // xe #2 đang thuê
+    $m = T::code(T::req("POST", "/api/users.php?action=maintenance", ["carId" => 2, "type" => "Kiểm tra"], $tok), 200)["json"];   // xe #2 đang thuê
     T::code(T::req("PATCH", "/api/users.php?action=maintenance&id=" . $m["id"], ["status" => "completed"], $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 2"), "rented", "xe đang thuê vẫn giữ nguyên trạng thái");
 });
@@ -74,9 +74,10 @@ T::test("sửa lịch bảo dưỡng từng phần", function () {
     T::eq((int)T::val("SELECT cost FROM maintenance WHERE id = 1"), 2000000, "các lỗi trên không ghi đè dữ liệu");
 });
 
-T::test("ghi chú bảo dưỡng bị cắt còn 500 ký tự", function () {
+T::test("ghi chú bảo dưỡng tối đa 500 ký tự", function () {
     $tok = T::login();
-    $r = T::code(T::req("PATCH", "/api/users.php?action=maintenance&id=1", ["note" => str_repeat("ộ", 700)], $tok), 200)["json"];
+    $r = T::code(T::req("PATCH", "/api/users.php?action=maintenance&id=1", ["note" => str_repeat("ộ", 500)], $tok), 200)["json"];
+    T::err(T::req("PATCH", "/api/users.php?action=maintenance&id=1", ["note" => str_repeat("ộ", 501)], $tok), 400, "Ghi chú tối đa 500");
     T::eq(mb_strlen($r["note"]), 500);
 });
 
@@ -122,9 +123,8 @@ T::test("tạo admin: kiểm tra định dạng username, email, độ dài mậ
     T::err($mk(["email" => "admin@godrive.vn"]), 400, "Email đã tồn tại");
     T::eq((int)T::val("SELECT COUNT(*) FROM admins"), 1, "không có tài khoản rác nào được tạo");
 
-    // HIỆN TRẠNG: username dài hơn 50 bị clean_str CẮT còn 50 rồi mới kiểm tra, nên vẫn tạo được
-    $r = T::code($mk(["username" => str_repeat("a", 51)]), 200, "username 51 ký tự");
-    T::eq(strlen($r["json"]["username"]), 50, "bị cắt còn 50 ký tự");
+    T::err($mk(["username" => str_repeat("a", 51)]), 400, "Username tối đa 50", "username 51 ký tự");
+    T::code($mk(["username" => str_repeat("a", 50)]), 200, "đúng 50 ký tự");
 });
 
 T::test("tạo admin rồi đăng nhập được bằng tài khoản mới", function () {
@@ -184,24 +184,24 @@ T::test("đổi mật khẩu: sai mật khẩu cũ, mật khẩu mới quá ng�
     T::seed();
     $tok = T::login();
     T::err(T::req("POST", "/api/login.php?action=change-password", ["oldPassword" => "admin123", "newPassword" => "12345"], $tok), 400, "ít nhất 6 ký tự");
-    T::err(T::req("POST", "/api/login.php?action=change-password", ["oldPassword" => "", "newPassword" => "matkhaumoi"], $tok), 400, "ít nhất 6 ký tự", "thiếu mật khẩu cũ");
-    T::err(T::req("POST", "/api/login.php?action=change-password", [], $tok), 400, "ít nhất 6 ký tự", "thân rỗng");
+    T::err(T::req("POST", "/api/login.php?action=change-password", ["oldPassword" => "", "newPassword" => "matkhaumoi"], $tok), 400, "nhập mật khẩu hiện tại", "thiếu mật khẩu cũ");
+    T::err(T::req("POST", "/api/login.php?action=change-password", [], $tok), 400, "nhập mật khẩu hiện tại", "thân rỗng");
     T::err(T::req("POST", "/api/login.php?action=change-password", ["oldPassword" => "saibet", "newPassword" => "matkhaumoi"], $tok), 400, "Mật khẩu cũ sai");
     T::err(T::req("POST", "/api/login.php?action=change-password", ["oldPassword" => "admin123", "newPassword" => "matkhaumoi"]), 401, null, "không token");
     T::truthy(T::login() !== "", "mật khẩu cũ vẫn dùng được sau các lỗi trên");
 });
 
-T::test("đổi mật khẩu thành công: mật khẩu cũ hết tác dụng, token cũ vẫn còn hiệu lực", function () {
+T::test("đổi mật khẩu thành công: mật khẩu cũ và mọi phiên cũ hết tác dụng", function () {
     T::seed();
     $tok = T::login();
     $hashBefore = T::val("SELECT password_hash FROM admins WHERE id = 1");
-    T::code(T::req("POST", "/api/login.php?action=change-password",
-        ["oldPassword" => "admin123", "newPassword" => "matkhaumoi1"], $tok), 200);
+    $new = T::code(T::req("POST", "/api/login.php?action=change-password",
+        ["oldPassword" => "admin123", "newPassword" => "matkhaumoi1"], $tok), 200)["json"]["token"];
     T::truthy(T::val("SELECT password_hash FROM admins WHERE id = 1") !== $hashBefore, "hash phải đổi");
     T::err(T::req("POST", "/api/login.php", ["username" => "admin", "password" => "admin123"]), 401, "Sai mật khẩu", "mật khẩu cũ bị từ chối");
     T::truthy(T::login("admin", "matkhaumoi1") !== "", "đăng nhập bằng mật khẩu mới");
-    // HIỆN TRẠNG: token ký trước khi đổi mật khẩu không bị thu hồi
-    T::code(T::req("GET", "/api/login.php?action=me", null, $tok), 200, "token cũ vẫn dùng được");
+    T::err(T::req("GET", "/api/login.php?action=me", null, $tok), 401, "hết hạn", "token cũ bị thu hồi");
+    T::code(T::req("GET", "/api/login.php?action=me", null, $new), 200, "phiên đang dùng nhận token mới");
     T::seed();
 });
 

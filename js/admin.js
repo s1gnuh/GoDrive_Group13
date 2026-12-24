@@ -80,9 +80,9 @@ const EN_STATIC = {
     "pay.amount": "Amount (₫)",
     "pay.paidAt": "Collected at",
     "car.name": "Car name *",
-    "car.brand": "Brand",
+    "car.brand": "Brand *",
     "car.type": "Type",
-    "car.seats": "Seats",
+    "car.seats": "Seats *",
     "car.price": "Daily rate (₫) *",
     "car.location": "Location",
     "car.featured": "Mark as featured on the customer site",
@@ -183,6 +183,14 @@ const STR = {
     exported: ["Đã xuất file CSV", "CSV exported"],
     approve: ["Duyệt", "Approve"],
     handover: ["Bàn giao", "Hand over"],
+    takeBack: ["Nhận lại xe", "Take back"],
+    carReturned: ["Đã trả xe", "Returned"],
+    carWithCustomer: ["Khách đang giữ xe", "With customer"],
+    handoverAt: ["Đã bàn giao lúc", "Handed over at"],
+    returnedAt: ["Nhận lại xe lúc", "Returned at"],
+    notYetPickup: ["Chưa tới ngày nhận xe", "Pick-up date not reached yet"],
+    takenBack: ["Đã nhận lại xe của đơn #{id}", "Car returned for booking #{id}"],
+    refundOnly: ["Đơn đã hủy nên giao dịch chỉ có thể là đã hoàn tiền", "The booking is cancelled, so the payment can only be refunded"],
     cancel: ["Hủy", "Cancel"],
     view: ["Chi tiết", "Details"],
     noBookings: ["Không có đơn phù hợp", "No matching bookings"],
@@ -210,7 +218,6 @@ const STR = {
     amountDiffHint: ["Số tiền đang khác tổng tiền đơn ({total}).", "Amount differs from the booking total ({total})."],
     syncAmount: ["Lấy theo tổng tiền đơn", "Use booking total"],
     syncedNote: ["Tên khách, tên xe và số tiền tự đồng bộ theo đơn đặt xe.", "Customer, car and amount stay in sync with the booking."],
-    amountInvalid: ["Số tiền không hợp lệ", "Invalid amount"],
     notRecorded: ["Chưa ghi nhận", "Not recorded"],
     note: ["Ghi chú", "Note"],
     approvedBy: ["Duyệt bởi {name}", "Approved by {name}"],
@@ -235,6 +242,22 @@ const STR = {
     return: ["Trả xe", "Return"],
     location: ["Địa điểm", "Location"],
     deliveryAddress: ["Địa chỉ giao xe", "Delivery address"],
+    fieldRequired: ["Không được để trống", "This field is required"],
+    maxChars: ["Tối đa {n} ký tự", "At most {n} characters"],
+    seatsInvalid: ["Số chỗ phải là số nguyên từ 1 đến 50", "Seats must be a whole number from 1 to 50"],
+    priceInvalid: ["Giá thuê phải là số nguyên từ 1 đến 1 tỷ đồng", "The rate must be a whole number from 1 to 1 billion"],
+    costInvalid: ["Chi phí phải là số nguyên từ 0 đến 1 tỷ đồng", "The cost must be a whole number from 0 to 1 billion"],
+    amountRange: ["Nhập số nguyên từ 0 đến 100 tỷ đồng", "Enter a whole number from 0 to 100 billion"],
+    dateRequired: ["Vui lòng chọn ngày", "Please choose a date"],
+    paidAtRequired: ["Vui lòng nhập thời điểm thu tiền", "Please enter the collection time"],
+    usernameInvalid: ["3-50 ký tự, chỉ gồm chữ không dấu, số và . _ -", "3-50 characters: letters, digits and . _ - only"],
+    emailInvalid: ["Email chưa đúng, ví dụ đúng: ten@gmail.com", "Invalid email, for example: name@gmail.com"],
+    pwdMin: ["Mật khẩu ít nhất 6 ký tự", "Password must be at least 6 characters"],
+    pwdMax: ["Mật khẩu tối đa 72 ký tự", "Password can have at most 72 characters"],
+    pwdBlank: ["Mật khẩu không được chỉ gồm khoảng trắng", "Password cannot be only spaces"],
+    pwdSame: ["Mật khẩu mới phải khác mật khẩu hiện tại", "The new password must be different"],
+    overdue: ["Đã quá ngày trả xe", "The return date has passed"],
+    paidAtFuture: ["Thời điểm thu tiền không được ở tương lai", "The collection time cannot be in the future"],
     noAddress: ["Đơn cũ, chưa có địa chỉ", "Older booking, no address"],
     createdAt: ["Ngày đặt", "Booked on"],
     call: ["Gọi khách", "Call"],
@@ -255,9 +278,8 @@ const STR = {
     carDeleted: ["Đã xóa xe", "Car deleted"],
     carStatusChanged: ["{car}: {status}", "{car}: {status}"],
     confirmDeleteCar: ["Xóa xe {car}?", "Delete {car}?"],
-    confirmDeleteCarText: ["Xe sẽ bị gỡ khỏi trang khách. Các đơn cũ vẫn được giữ lại.", "The car will be removed from the customer site. Past bookings are kept."],
+    confirmDeleteCarText: ["Xe sẽ bị gỡ khỏi trang khách. Các đơn cũ vẫn được giữ lại. Xe còn đơn chưa hoàn thành thì không xóa được.", "The car will be removed from the customer site. Past bookings are kept. A car with open bookings cannot be deleted."],
     carNameRequired: ["Vui lòng nhập tên xe", "Please enter the car name"],
-    carPriceRequired: ["Giá thuê phải lớn hơn 0", "Daily rate must be greater than 0"],
     imageInvalid: ["Link ảnh phải bắt đầu bằng http:// hoặc https://", "Image URL must start with http:// or https://"],
     featured: ["Nổi bật", "Featured"],
 
@@ -301,8 +323,6 @@ const STR = {
     adminDeleted: ["Đã xóa admin", "Admin deleted"],
     confirmDeleteAdmin: ["Xóa tài khoản {name}?", "Delete {name}?"],
     confirmDeleteAdminText: ["Người này sẽ không thể đăng nhập nữa.", "This person will no longer be able to sign in."],
-    adminMissing: ["Vui lòng nhập tên, username và mật khẩu (≥ 6 ký tự)", "Please enter name, username and password (≥ 6 characters)"],
-    pwdShort: ["Mật khẩu mới ít nhất 6 ký tự", "New password must be at least 6 characters"],
     pwdMismatch: ["Xác nhận mật khẩu không khớp", "Passwords don't match"],
     pwdChanged: ["Đổi mật khẩu thành công", "Password changed"],
 
@@ -345,7 +365,7 @@ const STR = {
     resetConfirmText: ["Mật khẩu cũ của khách sẽ ngừng hoạt động ngay lập tức. Hệ thống tạo một mật khẩu tạm để bạn đọc lại cho khách qua điện thoại.", "The customer's old password stops working immediately. A temporary password will be shown for you to read to them over the phone."],
     resetConfirmOk: ["Đặt lại", "Reset"],
     resetDoneFor: ["Mật khẩu tạm của {name}", "Temporary password for {name}"],
-    resetHint: ["Đọc mật khẩu này cho khách qua điện thoại. Mật khẩu chỉ hiện một lần, đóng popup là không xem lại được - nếu quên thì phải đặt lại lần nữa.", "Read this password to the customer over the phone. It is shown only once - once you close this popup it cannot be retrieved, you would have to reset again."],
+    resetHint: ["Đọc mật khẩu này cho khách qua điện thoại. Mật khẩu chỉ hiện một lần, đóng popup là không xem lại được - nếu quên thì phải đặt lại lần nữa. Nhắc khách đổi mật khẩu trong mục tài khoản sau khi đăng nhập.", "Read this password to the customer over the phone. It is shown only once - once you close this popup it cannot be retrieved, you would have to reset again. Remind the customer to change it in their account after signing in."],
     copyBtn: ["Sao chép", "Copy"],
     copied: ["Đã sao chép mật khẩu tạm", "Temporary password copied"],
     copyFailed: ["Không sao chép được, hãy bôi đen và tự sao chép", "Couldn't copy - please select the text and copy it manually"],
@@ -354,6 +374,21 @@ const STR = {
 };
 
 const SERVER_ERRORS_EN = {
+    "Tên xe tối đa 100 ký tự": "Car name can have at most 100 characters",
+    "Vui lòng nhập hãng xe": "Please enter the brand",
+    "Hãng xe tối đa 50 ký tự": "Brand can have at most 50 characters",
+    "Số chỗ phải là số nguyên từ 1 đến 50": "Seats must be a whole number from 1 to 50",
+    "Giá thuê phải là số nguyên từ 1 đến 1 tỷ đồng": "The rate must be a whole number from 1 to 1 billion",
+    "Chi phí phải là số nguyên từ 0 đến 1 tỷ đồng": "The cost must be a whole number from 0 to 1 billion",
+    "Vui lòng nhập hạng mục bảo trì": "Please enter the service",
+    "Hạng mục tối đa 100 ký tự": "Service can have at most 100 characters",
+    "Ghi chú tối đa 120 ký tự": "Note can have at most 120 characters",
+    "Ghi chú tối đa 500 ký tự": "Note can have at most 500 characters",
+    "Số tiền phải từ 0 đến 100 tỷ đồng": "The amount must be between 0 and 100 billion",
+    "Vui lòng nhập mật khẩu hiện tại": "Please enter your current password",
+    "Username tối đa 50 ký tự": "Username can have at most 50 characters",
+    "Tên hiển thị tối đa 100 ký tự": "Display name can have at most 100 characters",
+    "Email tối đa 150 ký tự": "Email can have at most 150 characters",
     "Chưa đăng nhập": "Not signed in",
     "Token không hợp lệ": "Invalid session",
     "Thiếu thông tin": "Missing information",
@@ -381,11 +416,35 @@ const SERVER_ERRORS_EN = {
     "Thiếu trạng thái": "Missing status",
     "Trạng thái không hợp lệ": "Invalid status",
     "Chỉ đơn đã xác nhận mới bàn giao xe được": "Only confirmed bookings can be handed over",
+    "Khách đang giữ xe, hãy nhận lại xe trước": "The customer has the car. Take it back first",
+    "Khách đã thuê và trả xe xong, không hủy được đơn này": "This rental is finished and can no longer be cancelled",
+    "Đơn này đã quá ngày thuê": "The rental dates of this booking have passed",
+    "Xe đã có đơn trong khoảng thời gian này": "The car is already booked for these dates",
+    "Xe có lịch bảo dưỡng trong khoảng thời gian này": "The car has maintenance scheduled in this period",
+    "Xe có đơn đặt trong khoảng ngày này, hãy chọn ngày khác": "The car is booked on these dates, please choose others",
+    "Xe đang bảo dưỡng, hãy hoàn thành lịch bảo dưỡng trước": "The car is in maintenance. Complete that job first",
+    "Xe còn đơn chưa hoàn thành, hãy hủy hoặc hoàn thành các đơn đó trước khi xóa xe": "The car has open bookings. Cancel or complete them before deleting it",
+    "Phiên đăng nhập đã hết hạn": "Your session has expired",
+    "Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút": "Too many wrong attempts. Please try again in 15 minutes",
+    "Đơn này đã bàn giao xe rồi": "The car was already handed over for this booking",
+    "Chưa tới ngày nhận xe của đơn này": "The pick-up date of this booking has not been reached",
+    "Đơn này đã quá ngày trả xe": "The return date of this booking has passed",
+    "Xe của đơn này đã bị xóa": "The car of this booking has been deleted",
+    "Xe đang được khách khác thuê, hãy nhận lại xe trước": "The car is with another customer. Take it back first",
+    "Xe đang bảo dưỡng, chưa bàn giao được": "The car is in maintenance and cannot be handed over",
+    "Đơn này chưa bàn giao xe": "The car has not been handed over for this booking",
+    "Đơn này đã nhận lại xe rồi": "The car was already returned for this booking",
+    "Xe đang được khách thuê, hãy nhận lại xe trước": "The car is with a customer. Take it back first",
+    "Xe đang được khách thuê, hãy nhận lại xe trước khi bảo dưỡng": "The car is with a customer. Take it back before maintenance",
+    "Đơn đã hủy thì giao dịch chỉ có thể là đã hoàn tiền": "The booking is cancelled, so the payment can only be refunded",
     "Tên xe không được để trống": "Car name is required",
     "Loại xe không hợp lệ": "Invalid car type",
     "Số chỗ không hợp lệ": "Invalid number of seats",
     "Giá thuê không hợp lệ": "Invalid daily rate",
     "Địa điểm không được để trống": "Location is required",
+    "Địa điểm phải là Hà Nội, Đà Nẵng hoặc TP. Hồ Chí Minh": "Location must be Hanoi, Da Nang or Ho Chi Minh City",
+    "Vui lòng nhập số tiền": "Please enter the amount",
+    "Thời điểm thanh toán không được ở tương lai": "The payment time cannot be in the future",
     "Link ảnh phải bắt đầu bằng http:// hoặc https://": "Image URL must start with http:// or https://",
     "Ngày bảo trì không hợp lệ": "Invalid maintenance dates",
     "Chi phí không hợp lệ": "Invalid cost",
@@ -556,6 +615,7 @@ let lastFocused = null;
 function openModal(id) {
     const modal = $("#" + id);
     lastFocused = document.activeElement;
+    $$(".invalid", modal).forEach(clearError);   // xóa lỗi còn lại của lần mở trước
     modal.classList.remove("hidden", "closing");
     document.body.classList.add("no-scroll");
     setTimeout(() => $("input:not([type=hidden]), select, textarea", modal)?.focus({ preventScroll: true }), 60);
@@ -647,6 +707,56 @@ function trendHtml(current, previous) {
     return `<span class="trend ${cls}">${pct !== 0 ? icon(pct > 0 ? "trend-up" : "trend-down") : ""} ${pct > 0 ? "+" : ""}${pct}%</span>`;
 }
 
+/* ================== Kiểm tra ô nhập ================== */
+
+function setError(input, message) {
+    input.classList.add("invalid");
+    input.setAttribute("aria-invalid", "true");
+    let err = input.parentElement.querySelector(".field-error");
+    if (!err) {
+        err = document.createElement("span");
+        err.className = "field-error";
+        input.after(err);
+    }
+    err.textContent = message;
+}
+
+function clearError(input) {
+    input.classList.remove("invalid");
+    input.removeAttribute("aria-invalid");
+    input.parentElement.querySelector(".field-error")?.remove();
+}
+
+// Nhận [[selector, thông báo lỗi hoặc ""], ...]: hiện lỗi dưới từng ô, đưa con trỏ về ô sai đầu tiên. true = hợp lệ
+function checkFields(list) {
+    let first = null;
+    list.forEach(([selector, message]) => {
+        const input = $(selector);
+        clearError(input);
+        if (!message) return;
+        setError(input, message);
+        first = first || input;
+    });
+    first?.focus();
+    return !first;
+}
+
+// Lỗi chỉ server mới biết (trùng username, sai mật khẩu cũ...) cũng hiện dưới ô tương ứng
+function showServerError(err, fields = {}) {
+    if (fields[err.raw]) checkFields([[fields[err.raw], err.message]]);
+    else showToast(err.message, "error");
+}
+
+/* Quy tắc khớp với api/_helpers.php */
+const EMAIL_RE = /^[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+const textError = (v, max, required = true) => (!v ? (required ? t("fieldRequired") : "") : [...v].length > max ? t("maxChars", { n: max }) : "");
+const intError = (v, min, max, key) => (/^\d+$/.test(String(v).trim()) && Number(v) >= min && Number(v) <= max ? "" : t(key));
+function newPasswordError(v) {
+    if (!v) return t("fieldRequired");
+    const size = new TextEncoder().encode(v).length;
+    return size < 6 ? t("pwdMin") : size > 72 ? t("pwdMax") : v.trim() ? "" : t("pwdBlank");
+}
+
 /* ================== API ================== */
 
 function getToken() { return store(TOKEN_KEY) || ""; }
@@ -668,7 +778,9 @@ async function api(path, opts = {}) {
             logout(true);
             throw new Error(t("sessionExpired"));
         }
-        throw new Error(serverMsg(body.error) || t("httpError", { code: res.status }));
+        const err = new Error(serverMsg(body.error) || t("httpError", { code: res.status }));
+        err.raw = body.error;   // thông báo gốc tiếng Việt, để biết lỗi thuộc ô nào
+        throw err;
     }
     return body;
 }
@@ -973,12 +1085,25 @@ function renderCharts(statusCounts, statusColors) {
 
 /* ================== Đơn đặt xe ================== */
 
+// Đã giao xe thì không hủy được nữa: phải nhận lại xe, và nhận lại xong là đơn đã hoàn thành
+const canCancel = (b) => b.status !== "cancelled" && !b.handedOverAt;
+
+// Nút theo vòng đời xe của đơn đã duyệt: Bàn giao -> Nhận lại xe -> (xong)
+function carActionButton(b, cls) {
+    if (b.status !== "confirmed" || b.returnedAt) return "";
+    const id = Number(b.id);
+    if (b.handedOverAt) return `<button class="${cls}" data-act="return" data-id="${id}">${icon("refresh")} ${esc(t("takeBack"))}</button>`;
+    const today = dayKey(new Date());
+    const blocked = b.startDate > today ? "notYetPickup" : b.endDate < today ? "overdue" : "";
+    return `<button class="${cls}" data-act="handover" data-id="${id}" ${blocked ? `disabled title="${esc(t(blocked))}"` : ""}>${icon("key-round")} ${esc(t("handover"))}</button>`;
+}
+
 function bookingActions(b) {
     const id = Number(b.id);
     return `
         ${b.status === "pending" ? `<button class="act ok" data-act="approve" data-id="${id}">${icon("check")} ${esc(t("approve"))}</button>` : ""}
-        ${b.status === "confirmed" ? `<button class="act" data-act="handover" data-id="${id}">${icon("key-round")} ${esc(t("handover"))}</button>` : ""}
-        ${b.status !== "cancelled" ? `<button class="act danger icon-only" data-act="cancel" data-id="${id}" title="${esc(t("cancel"))}" aria-label="${esc(t("cancel"))}">${icon("x")}</button>` : ""}`;
+        ${carActionButton(b, "act")}
+        ${canCancel(b) ? `<button class="act danger icon-only" data-act="cancel" data-id="${id}" title="${esc(t("cancel"))}" aria-label="${esc(t("cancel"))}">${icon("x")}</button>` : ""}`;
 }
 
 function renderBookings() {
@@ -1018,7 +1143,7 @@ function renderBookings() {
                             <td><span class="cell-main">${esc(b.carName)}</span><span class="cell-sub">${esc(city(b.location))}</span></td>
                             <td>${esc(fmtDate(b.startDate))} → ${esc(fmtDate(b.endDate))}<span class="cell-sub">${esc(t("nDays", { n: nightCount(b.startDate, b.endDate) }))}</span></td>
                             <td class="money">${esc(money(b.total))}</td>
-                            <td>${statusBadge(b.status)}</td>
+                            <td>${statusBadge(b.status)}${b.handedOverAt ? `<span class="cell-sub">${esc(t(b.returnedAt ? "carReturned" : "carWithCustomer"))}</span>` : ""}</td>
                             <td>${payCell}</td>
                             <td><div class="actions">${bookingActions(b)}</div></td>
                         </tr>`;
@@ -1054,13 +1179,15 @@ function openBookingDetail(id) {
             ${!pay && b.paymentMethod ? `<div class="detail-row"><span>${esc(t("chosenMethod"))}</span><strong><span class="method-chip">${icon(methodIcon(b.paymentMethod))}${esc(methodLabel(b.paymentMethod))}</span></strong></div>` : ""}
             ${pay ? `<div class="detail-row"><span>${esc(t("paymentCol"))}</span><strong><span class="method-chip">${icon(methodIcon(pay.method))}${esc(pay.method ? methodLabel(pay.method) : t("methodNone"))}</span> ${payBadge(pay.status)} <button class="link-btn" data-pay-edit="${Number(pay.id)}">${icon("edit")} ${esc(t("editPaymentBtn"))}</button></strong></div>` : ""}
             <div class="detail-row"><span>${esc(t("createdAt"))}</span><strong>${esc(fmtDateTime(b.createdAt))}</strong></div>
+            ${b.handedOverAt ? `<div class="detail-row"><span>${esc(t("handoverAt"))}</span><strong>${esc(fmtDateTime(b.handedOverAt))}</strong></div>` : ""}
+            ${b.returnedAt ? `<div class="detail-row"><span>${esc(t("returnedAt"))}</span><strong>${esc(fmtDateTime(b.returnedAt))}</strong></div>` : ""}
         </div>
         <div class="detail-total"><span>${esc(t("total"))}</span><strong>${esc(money(b.total))}</strong></div>
         <div class="modal-actions">
             <a class="btn btn-outline" href="tel:${esc(phoneHref)}">${icon("phone")} ${esc(t("call"))}</a>
-            ${b.status !== "cancelled" ? `<button class="btn btn-ghost" data-act="cancel" data-id="${Number(b.id)}" style="color:var(--red)">${esc(t("cancel"))}</button>` : ""}
+            ${canCancel(b) ? `<button class="btn btn-ghost" data-act="cancel" data-id="${Number(b.id)}" style="color:var(--red)">${esc(t("cancel"))}</button>` : ""}
             ${b.status === "pending" ? `<button class="btn btn-primary" data-act="approve" data-id="${Number(b.id)}">${icon("check")} ${esc(t("approve"))}</button>` : ""}
-            ${b.status === "confirmed" ? `<button class="btn btn-primary" data-act="handover" data-id="${Number(b.id)}">${icon("key-round")} ${esc(t("handover"))}</button>` : ""}
+            ${carActionButton(b, "btn btn-primary")}
         </div>`;
     openModal("bookingModal");
 }
@@ -1120,6 +1247,11 @@ async function reloadMoneyData() {
         payments = p;
         customers = cu;
     } catch (_) { /* giữ dữ liệu cũ, lần tự làm mới sau sẽ cập nhật */ }
+}
+
+// Trạng thái xe do server quyết định (đơn khác, lịch bảo dưỡng khác...), nên lấy lại thay vì tự đoán
+async function reloadCars() {
+    try { cars = await api("/api/products.php"); } catch (_) { /* giữ dữ liệu cũ, lần tự làm mới sau sẽ cập nhật */ }
 }
 
 async function submitApprove(e) {
@@ -1201,9 +1333,13 @@ function renderPaymentControls() {
         const on = m === payEdit.method;
         return `<button type="button" class="pay-method ${on ? "active" : ""}" role="radio" aria-checked="${on}" data-pay-method="${esc(m)}">${icon(ic)}<span>${esc(methodLabel(m))}</span></button>`;
     }).join("");
+    // Đơn đã hủy: chỉ còn trạng thái "đã hoàn tiền" (server cũng chặn), nếu không giao dịch sẽ thành doanh thu ảo
+    const booking = p && bookings.find(x => String(x.id) === String(p.bookingId));
+    const refundOnly = !!booking && booking.status !== "confirmed";
+    if (refundOnly) payEdit.status = "refunded";
     $("#paymentStatus").innerHTML = [["pending", t("pendingPay"), "clock"], ["paid", t("paid"), "check"], ["refunded", t("refunded"), "refresh"]].map(([v, label, ic]) => {
         const on = v === payEdit.status;
-        return `<button type="button" class="seg-btn ${on ? "active" : ""}" role="radio" aria-checked="${on}" data-pay-status="${v}">${icon(ic)} ${esc(label)}</button>`;
+        return `<button type="button" class="seg-btn ${on ? "active" : ""}" role="radio" aria-checked="${on}" data-pay-status="${v}" ${refundOnly && v !== "refunded" ? `disabled title="${esc(t("refundOnly"))}"` : ""}>${icon(ic)} ${esc(label)}</button>`;
     }).join("");
     const paidAt = $("#paymentPaidAt");
     paidAt.disabled = payEdit.status === "pending";
@@ -1238,21 +1374,26 @@ async function savePayment(e) {
         box.classList.add("shake");
         return;
     }
+    // Ô trống: Number("") là 0, intError chặn riêng để không lưu nhầm thành 0 đồng
     const amount = Number($("#paymentAmount").value);
-    if (!payEdit.sync && (!Number.isFinite(amount) || amount < 0)) {
-        $("#paymentAmount").focus();
-        return showToast(t("amountInvalid"), "error");
-    }
+    const paidAt = $("#paymentPaidAt").value;
+    const paidAtError = payEdit.status === "pending" ? "" : !paidAt ? t("paidAtRequired") : new Date(paidAt) > new Date() ? t("paidAtFuture") : "";
+    if (!checkFields([
+        ["#paymentAmount", payEdit.sync ? "" : intError($("#paymentAmount").value, 0, 100000000000, "amountRange")],
+        ["#paymentPaidAt", paidAtError],
+        ["#paymentNote", textError($("#paymentNote").value.trim(), 120, false)]
+    ])) return;
     const body = { method: payEdit.method, status: payEdit.status, note: $("#paymentNote").value.trim() };
     if (payEdit.status !== "pending") body.paidAt = $("#paymentPaidAt").value;
     if (payEdit.sync) body.syncAmount = true;
-    else body.amount = Math.round(amount);
+    else body.amount = amount;
     const btn = $("#paymentSave");
     setLoading(btn, true);
     try {
         const updated = await api(`/api/users.php?action=payments&id=${Number(p.id)}`, { method: "PATCH", body: JSON.stringify(body) });
         const idx = payments.findIndex(x => Number(x.id) === Number(p.id));
         if (idx >= 0) payments[idx] = updated;
+        await reloadMoneyData();   // hoàn tiền làm đổi tổng chi tiêu và hạng của khách
         showToast(t("paymentSaved", { code: updated.txnCode }), "success");
         closeModal("paymentModal");
         renderEverything();
@@ -1292,15 +1433,20 @@ async function bookingAction(act, id) {
             const { payment: _p, ...updated } = await api(`/api/orders.php?id=${Number(id)}`, { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) });
             Object.assign(b, updated);
             // Hủy đơn đã duyệt làm thay đổi giao dịch (hoàn tiền / bỏ giao dịch chưa thu) và hạng khách
-            await reloadMoneyData();
-            const car = cars.find(c => c.id === b.carId);
-            if (car && car.status === "rented") car.status = "available";
+            delete b.handedOverAt;
+            delete b.returnedAt;
+            await Promise.all([reloadMoneyData(), reloadCars()]);
             showToast(t("cancelledToast", { id: short }), "success");
         } else if (act === "handover") {
-            await api(`/api/orders.php?action=mark-rented&id=${Number(id)}`, { method: "PATCH" });
-            const car = cars.find(c => c.id === b.carId);
-            if (car) car.status = "rented";
+            const { success: _s, ...updated } = await api(`/api/orders.php?action=mark-rented&id=${Number(id)}`, { method: "PATCH" });
+            Object.assign(b, updated);
+            await reloadCars();
             showToast(t("handedOver", { id: short }), "success");
+        } else if (act === "return") {
+            const { success: _s, ...updated } = await api(`/api/orders.php?action=mark-returned&id=${Number(id)}`, { method: "PATCH" });
+            Object.assign(b, updated);
+            await reloadCars();
+            showToast(t("takenBack", { id: short }), "success");
         }
         closeModal("bookingModal");
         renderEverything();
@@ -1429,15 +1575,19 @@ async function saveCar(e) {
     const name = $("#carName").value.trim();
     const price = Number($("#carPrice").value);
     const image = $("#carImageUrl").value.trim();
-    if (!name) { $("#carName").focus(); return showToast(t("carNameRequired"), "error"); }
-    if (!(price > 0)) { $("#carPrice").focus(); return showToast(t("carPriceRequired"), "error"); }
-    if (image && !safeUrl(image)) { $("#carImageUrl").focus(); return showToast(t("imageInvalid"), "error"); }
+    if (!checkFields([
+        ["#carImageUrl", !image ? "" : image.length > 2000 ? t("maxChars", { n: 2000 }) : /^https?:\/\/[^\s"'<>]+$/i.test(image) ? "" : t("imageInvalid")],
+        ["#carName", name ? textError(name, 100) : t("carNameRequired")],
+        ["#carBrand", textError($("#carBrand").value.trim(), 50)],
+        ["#carSeats", intError($("#carSeats").value, 1, 50, "seatsInvalid")],
+        ["#carPrice", intError($("#carPrice").value, 1, 1000000000, "priceInvalid")]
+    ])) return;
 
     const data = {
         name, price, image,
         brand: $("#carBrand").value.trim(),
         type: $("#carType").value,
-        seats: Number($("#carSeats").value) || 5,
+        seats: Number($("#carSeats").value),
         location: $("#carLocation").value,
         featured: $("#carFeatured").checked,
         color: carColor
@@ -1471,6 +1621,8 @@ async function changeCarStatus(id, status) {
     try {
         const c = await api(`/api/products.php?action=status&id=${Number(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
         Object.assign(car, c);
+        // Đổi xe về sẵn sàng sẽ đóng phần bàn giao của đơn đang giữ xe
+        if (status === "available") bookings = await api("/api/orders.php");
         showToast(t("carStatusChanged", { car: car.name, status: statusLabel(status) }), "success");
         renderEverything();
     } catch (e) {
@@ -1786,8 +1938,14 @@ async function saveMaint(e) {
     e.preventDefault();
     const type = $("#m_type").value.trim();
     const start = $("#m_start").value, end = $("#m_end").value;
-    if (!type) { $("#m_type").focus(); return showToast(t("maintTypeRequired"), "error"); }
-    if (!start || !end || end < start) return showToast(t("maintDatesInvalid"), "error");
+    if (!checkFields([
+        ["#m_car", $("#m_car").value ? "" : t("fieldRequired")],
+        ["#m_type", type ? textError(type, 100) : t("maintTypeRequired")],
+        ["#m_start", start ? "" : t("dateRequired")],
+        ["#m_end", !end ? t("dateRequired") : start && end < start ? t("maintDatesInvalid") : ""],
+        ["#m_cost", intError($("#m_cost").value, 0, 1000000000, "costInvalid")],
+        ["#m_note", textError($("#m_note").value.trim(), 500, false)]
+    ])) return;
     const btn = $("#maintSaveBtn");
     setLoading(btn, true);
     try {
@@ -1795,7 +1953,7 @@ async function saveMaint(e) {
             method: "POST",
             body: JSON.stringify({
                 carId: Number($("#m_car").value), type, startDate: start, endDate: end,
-                cost: Number($("#m_cost").value) || 0, note: $("#m_note").value.trim(), status: "scheduled"
+                cost: Number($("#m_cost").value), note: $("#m_note").value.trim(), status: "scheduled"
             })
         });
         maintenance.push(m);
@@ -1814,11 +1972,7 @@ async function updateMaint(id, status) {
         const m = await api(`/api/users.php?action=maintenance&id=${Number(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
         const idx = maintenance.findIndex(x => x.id === id);
         if (idx >= 0) maintenance[idx] = m;
-        const car = cars.find(c => c.id === m.carId);
-        if (car) {
-            if (status === "in_progress") car.status = "maintenance";
-            else if (status === "completed" && car.status === "maintenance") car.status = "available";
-        }
+        await reloadCars();
         showToast(t("maintUpdated", { status: statusLabel(status) }), "success");
         renderEverything();
     } catch (e) {
@@ -1834,6 +1988,7 @@ async function deleteMaint(id) {
     try {
         await api(`/api/users.php?action=maintenance&id=${Number(id)}`, { method: "DELETE" });
         maintenance = maintenance.filter(x => x.id !== id);
+        await reloadCars();
         showToast(t("maintDeleted"), "success");
         renderEverything();
     } catch (e) {
@@ -1859,7 +2014,12 @@ function renderAdminsList() {
 async function createAdmin(e) {
     e.preventDefault();
     const data = { name: $("#a_name").value.trim(), username: $("#a_user").value.trim(), email: $("#a_email").value.trim(), password: $("#a_pwd").value };
-    if (!data.name || !data.username || data.password.length < 6) return showToast(t("adminMissing"), "error");
+    if (!checkFields([
+        ["#a_name", textError(data.name, 100)],
+        ["#a_user", !data.username ? t("fieldRequired") : /^[A-Za-z0-9._-]{3,50}$/.test(data.username) ? "" : t("usernameInvalid")],
+        ["#a_email", !data.email || (EMAIL_RE.test(data.email) && data.email.length <= 150) ? "" : t("emailInvalid")],
+        ["#a_pwd", newPasswordError(data.password)]
+    ])) return;
     const btn = $("#adminSaveBtn");
     setLoading(btn, true);
     try {
@@ -1869,7 +2029,7 @@ async function createAdmin(e) {
         renderAdminsList();
         showToast(t("adminCreated"), "success");
     } catch (err) {
-        showToast(err.message, "error");
+        showServerError(err, { "Username đã tồn tại": "#a_user", "Email đã tồn tại": "#a_email" });
     } finally {
         setLoading(btn, false);
     }
@@ -1903,16 +2063,22 @@ function passwordStrength(p) {
 async function changePassword(e) {
     e.preventDefault();
     const oldP = $("#pwdOld").value, newP = $("#pwdNew").value, newP2 = $("#pwdNew2").value;
-    if (newP.length < 6) return showToast(t("pwdShort"), "error");
-    if (newP !== newP2) return showToast(t("pwdMismatch"), "error");
+    const newError = newPasswordError(newP) || (newP === oldP ? t("pwdSame") : "");
+    if (!checkFields([
+        ["#pwdOld", oldP ? "" : t("fieldRequired")],
+        ["#pwdNew", newError],
+        ["#pwdNew2", !newP2 ? t("fieldRequired") : newP !== newP2 ? t("pwdMismatch") : ""]
+    ])) return;
     const btn = $("#pwdSaveBtn");
     setLoading(btn, true);
     try {
-        await api("/api/login.php?action=change-password", { method: "POST", body: JSON.stringify({ oldPassword: oldP, newPassword: newP }) });
+        // Các phiên khác bị đăng xuất; phiên này nhận token mới
+        const { token } = await api("/api/login.php?action=change-password", { method: "POST", body: JSON.stringify({ oldPassword: oldP, newPassword: newP }) });
+        store(TOKEN_KEY, token);
         closeModal("changePwdModal");
         showToast(t("pwdChanged"), "success");
     } catch (err) {
-        showToast(err.message, "error");
+        showServerError(err, { "Mật khẩu cũ sai": "#pwdOld" });
     } finally {
         setLoading(btn, false);
     }
@@ -1966,9 +2132,12 @@ function bindEvents() {
         const password = $("#loginPassword").value;
         const errBox = $("#loginError");
         errBox.classList.add("hidden");
+        const userInput = $("#loginUsername"), pwdInput = $("#loginPassword");
+        [userInput, pwdInput].forEach(el => el.classList.toggle("invalid", !el.value.trim()));
         if (!username || !password) {
             errBox.innerHTML = `${icon("alert")}<span>${esc(t("loginMissing"))}</span>`;
             errBox.classList.remove("hidden");
+            (username ? pwdInput : userInput).focus();
             return;
         }
         const btn = $("#loginSubmitBtn");
@@ -2187,6 +2356,11 @@ function bindEvents() {
         if (id === "paymentSearch") { ui.paymentSearch = e.target.value; renderPayments(); }
     });
 
+    // Sửa lại ô đang báo lỗi thì xóa lỗi của ô đó
+    ["input", "change"].forEach(type => document.addEventListener(type, e => {
+        if (e.target.classList?.contains("invalid")) clearError(e.target);
+    }));
+
     document.addEventListener("change", e => {
         if (e.target.dataset.carStatus) changeCarStatus(Number(e.target.dataset.carStatus), e.target.value);
     });
@@ -2288,11 +2462,11 @@ const ADMIN_HELP = {
         ["bookings", "Đơn đặt xe", `
             <ol class="help-list">
                 <li>Đơn mới có trạng thái <b>Chờ duyệt</b>. Bấm vào dòng để xem số điện thoại, gọi cho khách rồi bấm <b>Duyệt</b>.</li>
-                <li>Khi duyệt, <b>bắt buộc chọn hình thức thanh toán</b> (tiền mặt, chuyển khoản, thẻ, MoMo, ZaloPay, VNPay) và cho biết đã thu tiền hay chưa. Giao dịch được ghi vào mục <b>Thanh toán</b> từ lúc này.</li>
+                <li><b>Hình thức thanh toán do khách chọn khi đặt xe</b>. Khi duyệt, bạn chỉ cần cho biết đã thu tiền hay chưa (riêng đơn cũ chưa có hình thức thì phải chọn thêm). Giao dịch được ghi vào mục <b>Thanh toán</b> từ lúc này.</li>
                 <li>Khách trả tiền sau: vào <b>Thanh toán</b> → bấm <b>Xác nhận đã thu</b>, hoặc bấm ✎ để sửa hình thức, trạng thái, số tiền, thời điểm thu. Hủy đơn đã thu tiền thì giao dịch tự chuyển sang <b>Đã hoàn tiền</b>.</li>
-                <li>Khi giao xe cho khách, bấm <b>Bàn giao</b>: xe chuyển sang <b>Đang thuê</b>.</li>
-                <li>Khi khách trả xe, vào <b>Đội xe</b> và đổi trạng thái xe về <b>Sẵn sàng</b>.</li>
-                <li>Bấm <b>✕</b> để hủy đơn. Xe đang thuê sẽ tự trở về Sẵn sàng.</li>
+                <li>Khi giao xe cho khách, bấm <b>Bàn giao</b>: xe chuyển sang <b>Đang thuê</b>. Chỉ bàn giao được từ ngày nhận xe và khi xe đang sẵn sàng.</li>
+                <li>Khi khách trả xe, bấm <b>Nhận lại xe</b> trên đơn đó: xe trở về <b>Sẵn sàng</b>.</li>
+                <li>Bấm <b>✕</b> để hủy đơn chưa giao xe. Khách đang giữ xe thì phải <b>Nhận lại xe</b> trước; khách cũng tự hủy được đơn chờ duyệt.</li>
                 <li><b>Xuất CSV</b> để mở danh sách đơn bằng Excel.</li>
             </ol>`],
         ["fleet", "Đội xe & bảo trì", `
@@ -2300,7 +2474,7 @@ const ADMIN_HELP = {
                 <li><b>+ Thêm xe</b>: nhập tên, hãng, loại, số chỗ, giá/ngày, địa điểm. Ảnh xe là link bắt đầu bằng <code>https://</code>. Chưa có ảnh thì chọn <b>màu xe</b>, trang khách sẽ hiện hình minh họa theo dáng xe.</li>
                 <li>Tên <b>hãng</b> được dùng cho bộ lọc hãng xe trên trang khách, hãy viết thống nhất (ví dụ luôn là "Toyota").</li>
                 <li>Tích <b>xe nổi bật</b> để xe có nhãn "Được yêu thích" và hiện trước trên trang khách.</li>
-                <li><b>Bảo trì</b>: Lên lịch → <b>Bắt đầu</b> (xe tạm ẩn khỏi trang khách) → <b>Hoàn thành</b> (xe sẵn sàng trở lại).</li>
+                <li><b>Bảo trì</b>: Lên lịch → <b>Bắt đầu</b> (xe tạm ẩn khỏi trang khách) → <b>Hoàn thành</b> (xe sẵn sàng trở lại). Khách không đặt được xe trong những ngày đã lên lịch.</li>
             </ol>`],
         ["update", "Cập nhật website", `
             <ol class="help-list">
@@ -2323,11 +2497,11 @@ const ADMIN_HELP = {
         ["bookings", "Bookings", `
             <ol class="help-list">
                 <li>New bookings are <b>Pending</b>. Click a row to see the phone number, call the customer, then click <b>Approve</b>.</li>
-                <li>When approving, you <b>must choose the payment method</b> (cash, bank transfer, card, MoMo, ZaloPay, VNPay) and whether it has been collected. The transaction is recorded under <b>Payments</b> from that moment.</li>
+                <li><b>The customer chooses the payment method when booking</b>. When approving, you only say whether it has been collected (older bookings without a method still need one). The transaction is recorded under <b>Payments</b> from that moment.</li>
                 <li>Paid later? Go to <b>Payments</b> → <b>Mark as paid</b>, or click ✎ to edit the method, status, amount and collection time. Cancelling a paid booking automatically marks the transaction as <b>Refunded</b>.</li>
-                <li>When handing the car over, click <b>Hand over</b>: the car becomes <b>On rent</b>.</li>
-                <li>When the customer returns the car, go to <b>Fleet</b> and set the car back to <b>Available</b>.</li>
-                <li>Click <b>✕</b> to cancel a booking. A car on rent goes back to Available automatically.</li>
+                <li>When handing the car over, click <b>Hand over</b>: the car becomes <b>On rent</b>. This works from the pick-up date, while the car is available.</li>
+                <li>When the customer returns the car, click <b>Take back</b> on that booking: the car becomes <b>Available</b>.</li>
+                <li>Click <b>✕</b> to cancel a booking before hand-over. If the customer has the car, <b>Take back</b> the car first; customers can also cancel their own pending bookings.</li>
                 <li><b>Export CSV</b> to open the booking list in Excel.</li>
             </ol>`],
         ["fleet", "Fleet & maintenance", `
@@ -2335,7 +2509,7 @@ const ADMIN_HELP = {
                 <li><b>+ Add car</b>: enter the name, brand, type, seats, daily rate and location. The photo is a URL starting with <code>https://</code>. No photo? Pick a <b>car color</b> and the customer site shows an illustration of that body type.</li>
                 <li>The <b>brand</b> name powers the brand filter on the customer site, so keep it consistent (e.g. always "Toyota").</li>
                 <li>Tick <b>featured</b> to give a car the "Popular" badge and show it first on the customer site.</li>
-                <li><b>Maintenance</b>: Schedule → <b>Start</b> (car hidden from the customer site) → <b>Complete</b> (car available again).</li>
+                <li><b>Maintenance</b>: Schedule → <b>Start</b> (car hidden from the customer site) → <b>Complete</b> (car available again). Customers cannot book the car on scheduled dates.</li>
             </ol>`],
         ["update", "Updating the website", `
             <ol class="help-list">

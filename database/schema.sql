@@ -18,6 +18,7 @@ DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS customers;
 DROP TABLE IF EXISTS cars;
 DROP TABLE IF EXISTS admins;
+DROP TABLE IF EXISTS login_attempts;
 
 -- ---------------------------------------------------------------------
 -- Tài khoản quản trị
@@ -31,6 +32,16 @@ CREATE TABLE admins (
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_admins_username (username),
   UNIQUE KEY uq_admins_email (email)            -- UNIQUE cho phép nhiều dòng NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Đếm số lần nhập sai mật khẩu, để chặn dò mật khẩu (xem login_guard trong api/_helpers.php)
+-- id: SHA-256 của "loại tài khoản | tên đăng nhập | địa chỉ IP", nên bảng không chứa thông tin cá nhân.
+-- ---------------------------------------------------------------------
+CREATE TABLE login_attempts (
+  id      CHAR(64) PRIMARY KEY,
+  fails   INT UNSIGNED NOT NULL DEFAULT 0,
+  last_at INT UNSIGNED NOT NULL                    -- thời điểm sai gần nhất (giây, Unix time)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -96,6 +107,8 @@ CREATE TABLE bookings (
   payment_method VARCHAR(30) NULL,                -- khách chọn khi đặt xe
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   approved_at    DATETIME NULL,
+  handed_over_at DATETIME NULL,                   -- lúc giao xe cho khách
+  returned_at    DATETIME NULL,                   -- lúc nhận lại xe (đã giao mà NULL = khách đang giữ xe)
   CONSTRAINT fk_bookings_car FOREIGN KEY (car_id) REFERENCES cars(id)
     ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT chk_bookings_dates CHECK (end_date > start_date),

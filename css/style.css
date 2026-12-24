@@ -843,12 +843,14 @@ select:focus {
   box-shadow: var(--ring);
 }
 
-input.invalid {
+input.invalid,
+select.invalid {
   border-color: var(--red);
   background: var(--red-50);
 }
 
-input.invalid:focus {
+input.invalid:focus,
+select.invalid:focus {
   box-shadow: 0 0 0 4px rgba(214, 69, 69, .15);
 }
 
@@ -4146,6 +4148,10 @@ footer .brand:hover {
   border-radius: 12px;
 }
 
+.address-box + .address-box {
+  margin-top: -6px;
+}
+
 .address-text {
   display: flex;
   gap: 10px;
@@ -4184,6 +4190,17 @@ footer .brand:hover {
 .address-note {
   margin: 6px 0 12px;
   font-size: 12.5px;
+}
+
+.booking-cancel {
+  margin-top: 10px;
+  padding: 0;
+  color: var(--red);
+}
+
+.address-remove {
+  margin-right: auto;
+  color: var(--red);
 }
 
 .address-actions {

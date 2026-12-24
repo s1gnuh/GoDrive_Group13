@@ -42,6 +42,9 @@ function booking_out($r) {
     // paymentMethod: khách chọn khi đặt (đơn cũ có thể chưa có); approvedAt: chỉ có sau khi duyệt
     if ($r["payment_method"] !== null) $out["paymentMethod"] = $r["payment_method"];
     if ($r["approved_at"] !== null) $out["approvedAt"] = fmt_iso($r["approved_at"]);
+    // Có handedOverAt mà chưa có returnedAt = khách đang giữ xe
+    if (($r["handed_over_at"] ?? null) !== null) $out["handedOverAt"] = fmt_iso($r["handed_over_at"]);
+    if (($r["returned_at"] ?? null) !== null) $out["returnedAt"] = fmt_iso($r["returned_at"]);
     return $out;
 }
 
@@ -78,12 +81,13 @@ function payment_find($id) {
     return db_one(PAYMENT_SELECT . " WHERE p.id = ?", [$id]);
 }
 
-// Giao dịch hiển thị cho admin: của đơn đã duyệt, hoặc đơn đã hủy nhưng đã hoàn tiền
+// Giao dịch hiển thị cho admin: của đơn đã duyệt, hoặc đơn đã hủy mà tiền đã thu / đã hoàn
+// (đã đụng tới tiền thì luôn phải nhìn thấy, chỉ ẩn giao dịch chờ thu của đơn đã hủy)
 // (bản JSON cũ làm việc này bằng vòng lặp PHP trong payments_visible())
 function payments_visible() {
     $rows = db_all(PAYMENT_SELECT . "
         WHERE b.status = 'confirmed'
-           OR (b.status = 'cancelled' AND p.status = 'refunded')
+           OR (b.status = 'cancelled' AND p.status IN ('refunded', 'paid'))
         ORDER BY p.created_at DESC, p.id DESC");
     return array_map("payment_out", $rows);
 }
@@ -145,6 +149,89 @@ function customer_find($email, $phone) {
                        ORDER BY id LIMIT 1", [$phone]);
     }
     return null;
+}
+
+// =====================================================================
+// Lịch của xe: MỘT nơi duy nhất trả lời "xe này có trống từ ngày A tới ngày B không".
+// Dùng chung cho đặt xe, duyệt đơn, lên lịch bảo dưỡng và tìm xe theo ngày.
+// =====================================================================
+
+// Đơn còn hiệu lực và lịch bảo dưỡng chưa xong, gom theo xe. $carId = null: lấy cho mọi xe.
+function car_schedules($carId = null) {
+    $where = $carId === null ? "car_id IS NOT NULL" : "car_id = ?";
+    $params = $carId === null ? [] : [$carId];
+    $out = ["bookings" => [], "jobs" => []];
+    foreach (db_all("SELECT * FROM bookings WHERE $where AND status IN ('pending', 'confirmed')", $params) as $b) {
+        $out["bookings"][$b["car_id"]][] = $b;
+    }
+    foreach (db_all("SELECT * FROM maintenance WHERE $where AND status <> 'completed'", $params) as $m) {
+        $out["jobs"][$m["car_id"]][] = $m;
+    }
+    return $out;
+}
+
+// Khách đang giữ xe theo đơn này
+function booking_has_car($b) {
+    return $b["status"] === "confirmed" && ($b["handed_over_at"] ?? null) !== null && ($b["returned_at"] ?? null) === null;
+}
+
+// Đơn chiếm xe trong [start, end). Khách trả xe sớm thì chỗ được giải phóng từ ngày trả.
+// Ngày trả của đơn trước trùng ngày nhận của đơn sau thì KHÔNG tính là trùng.
+function bookings_overlap($bookings, $start, $end, $exceptId = 0) {
+    foreach ($bookings as $b) {
+        if ((int)$b["id"] === (int)$exceptId) continue;
+        $until = $b["end_date"];
+        if (($b["returned_at"] ?? null) !== null) $until = min($until, substr($b["returned_at"], 0, 10));
+        if ($b["start_date"] < $end && $until > $start) return true;
+    }
+    return false;
+}
+
+// Lý do xe KHÔNG trống trong [start, end), hoặc null nếu trống.
+// $datesOnly = true: chỉ xét lịch đã có ngày (duyệt đơn), bỏ qua tình trạng không rõ ngày kết thúc.
+function car_busy_reason($car, $schedules, $start, $end, $exceptId = 0, $datesOnly = false) {
+    $bookings = $schedules["bookings"][$car["id"]] ?? [];
+    $jobs = $schedules["jobs"][$car["id"]] ?? [];
+    $today = date("Y-m-d");
+    if (bookings_overlap($bookings, $start, $end, $exceptId)) return "Xe đã có đơn trong khoảng thời gian này";
+
+    $working = false;   // có lịch bảo dưỡng đang làm
+    $unknown = false;   // không biết bao giờ xe rảnh: quá hạn trả, quá hạn bảo dưỡng
+    foreach ($jobs as $m) {
+        $from = $m["start_date"];
+        if ($m["status"] === "in_progress") {
+            $working = true;
+            $from = min($from, $today);
+            if ($m["end_date"] < $today) $unknown = true;
+        }
+        if ($from < $end && $m["end_date"] >= $start) return "Xe có lịch bảo dưỡng trong khoảng thời gian này";
+    }
+    if ($datesOnly) return null;
+
+    $holder = null;
+    foreach ($bookings as $b) if (booking_has_car($b) && (int)$b["id"] !== (int)$exceptId) $holder = $b;
+    if ($holder && ($holder["end_date"] < $today || $start <= $today)) $unknown = true;
+    // Admin tự đặt trạng thái mà không gắn với đơn / lịch nào
+    if ($car["status"] === "rented" && !$holder) $unknown = true;
+    if ($car["status"] === "maintenance" && !$working) $unknown = true;
+    return $unknown ? "Xe không khả dụng" : null;
+}
+
+// Xe còn đơn chưa xong (đang ở chỗ khách, hoặc chưa qua ngày trả): không được xóa / chuyển thành phố
+function car_has_open_bookings($carId) {
+    foreach (car_schedules($carId)["bookings"][$carId] ?? [] as $b) {
+        if (booking_has_car($b)) return true;
+        if (($b["returned_at"] ?? null) === null && $b["end_date"] >= date("Y-m-d")) return true;
+    }
+    return false;
+}
+
+// Đơn đã duyệt có đang được tính vào tổng chi tiêu của khách không: có, trừ khi tiền đã hoàn hết
+function booking_spent_counted($bookingId) {
+    $rows = db_all("SELECT status FROM payments WHERE booking_id = ?", [$bookingId]);
+    if (!$rows) return true;
+    foreach ($rows as $p) if ($p["status"] !== "refunded") return true;
+    return false;
 }
 
 function admin_out($r, $withCreated = true) {

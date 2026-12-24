@@ -100,28 +100,68 @@ function bearer_token() {
     return null;
 }
 
-// Quyền quản trị. Token của khách hàng cũng được ký bằng cùng một secret, nên BẮT BUỘC
-// phải kiểm tra role ở đây, nếu không khách đăng nhập sẽ gọi được cả API quản trị.
-// Token admin cũ (phát hành trước khi có đăng nhập khách) không có role -> coi là admin.
-function require_auth() {
-    $token = bearer_token();
-    if (!$token) fail("Chưa đăng nhập", 401);
-    $admin = verify_token($token);
-    if (!$admin) fail("Token không hợp lệ", 401);
-    if (($admin["role"] ?? "admin") !== "admin") fail("Không có quyền truy cập", 403);
-    return $admin;
+// Dấu của mật khẩu hiện tại, ghi vào token. Đổi / đặt lại mật khẩu thì dấu đổi theo,
+// nên mọi token cấp trước đó hết hiệu lực ngay mà không cần lưu danh sách token.
+function password_stamp($hash) {
+    return substr(hash("sha256", (string)$hash), 0, 16);
 }
 
-// Quyền khách hàng đã đăng nhập. Trả về cả dòng trong bảng customers.
-function require_customer() {
+// Kiểm tra token và lấy tài khoản trong database: tài khoản đã xóa hoặc đã đổi mật khẩu thì token không dùng được nữa.
+// Token của khách và của admin ký bằng cùng một secret, nên BẮT BUỘC phải so role ở đây,
+// nếu không khách đăng nhập sẽ gọi được cả API quản trị.
+function require_account($role, $table) {
     $token = bearer_token();
     if (!$token) fail("Chưa đăng nhập", 401);
     $payload = verify_token($token);
     if (!$payload) fail("Token không hợp lệ", 401);
-    if (($payload["role"] ?? "") !== "customer") fail("Không có quyền truy cập", 403);
-    $customer = db_one("SELECT * FROM customers WHERE id = ?", [(int)($payload["id"] ?? 0)]);
-    if (!$customer) fail("Tài khoản không tồn tại", 401);
-    return $customer;
+    if (($payload["role"] ?? "admin") !== $role) fail("Không có quyền truy cập", 403);
+    $account = db_one("SELECT * FROM $table WHERE id = ?", [(int)($payload["id"] ?? 0)]);   // $table là hằng ở 2 hàm dưới
+    if (!$account) fail("Tài khoản không tồn tại", 401);
+    if (!hash_equals(password_stamp($account["password_hash"]), (string)($payload["pwd"] ?? ""))) {
+        fail("Phiên đăng nhập đã hết hạn", 401);
+    }
+    return $account;
+}
+
+// Quyền quản trị. Trả về dòng trong bảng admins.
+function require_auth() {
+    return require_account("admin", "admins");
+}
+
+// Quyền khách hàng đã đăng nhập. Trả về dòng trong bảng customers.
+function require_customer() {
+    return require_account("customer", "customers");
+}
+
+// ===== Chặn dò mật khẩu: sai 5 lần liên tiếp thì khóa 15 phút =====
+// Đếm riêng theo tài khoản + địa chỉ IP, để người lạ nhập sai không khóa được chủ tài khoản thật.
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_LOCK_SECONDS = 900;
+
+function login_key($scope, $name) {
+    return hash("sha256", $scope . "|" . strtolower($name) . "|" . ($_SERVER["REMOTE_ADDR"] ?? ""));
+}
+
+// $step: "check" trước khi so mật khẩu, "fail" khi sai, "ok" khi đăng nhập được
+function login_guard($step, $key) {
+    $locked = false;
+    try {
+        if ($step === "check") {
+            $row = db_one("SELECT fails, last_at FROM login_attempts WHERE id = ?", [$key]);
+            $locked = $row && $row["fails"] >= LOGIN_MAX_FAILS && time() - $row["last_at"] < LOGIN_LOCK_SECONDS;
+        } elseif ($step === "fail") {
+            db_exec("INSERT INTO login_attempts (id, fails, last_at) VALUES (?, 1, ?)
+                     ON DUPLICATE KEY UPDATE fails = IF(last_at < ?, 1, fails + 1), last_at = VALUES(last_at)",
+                [$key, time(), time() - LOGIN_LOCK_SECONDS]);
+            db_exec("DELETE FROM login_attempts WHERE last_at < ?", [time() - 86400]);
+        } else {
+            db_exec("DELETE FROM login_attempts WHERE id = ?", [$key]);
+        }
+    } catch (PDOException $e) {
+        // Chưa import migrate_login_attempts.sql: vẫn cho đăng nhập như cũ
+        error_log("GoDrive login_guard: " . $e->getMessage());
+    }
+    if ($locked) fail("Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút", 429);
 }
 
 function method() {
@@ -129,7 +169,7 @@ function method() {
 }
 
 function action() {
-    return isset($_GET["action"]) ? $_GET["action"] : "";
+    return is_string($_GET["action"] ?? null) ? $_GET["action"] : "";
 }
 
 // ===== Validate đầu vào =====
@@ -137,7 +177,7 @@ const BOOKING_STATUSES = ["pending", "confirmed", "cancelled"];
 const CAR_STATUSES = ["available", "rented", "maintenance"];
 const CAR_TYPES = ["Sedan", "SUV", "Hatchback"];
 const MAINT_STATUSES = ["scheduled", "in_progress", "completed"];
-// Hình thức thanh toán admin chọn khi duyệt đơn ("COD" giữ lại để đọc dữ liệu cũ)
+// Hình thức thanh toán khách chọn khi đặt xe ("COD" giữ lại để đọc dữ liệu cũ)
 const PAYMENT_METHODS = ["Tiền mặt", "Chuyển khoản", "Thẻ tín dụng", "Ví MoMo", "ZaloPay", "VNPay", "COD"];
 const PAYMENT_STATUSES = ["pending", "paid", "refunded"];
 const CAR_COLORS = ["", "purple", "blue", "red", "white", "black", "silver", "teal", "orange"];
@@ -150,9 +190,13 @@ function txn_code() {
 function clean_datetime($value) {
     $value = str_replace("T", " ", trim((string)$value));
     if ($value === "") return "";
-    $d = DateTime::createFromFormat("Y-m-d H:i", substr($value, 0, 16));
-    if (!$d) fail("Thời điểm thanh toán không hợp lệ");
-    return $d->format("Y-m-d H:i");
+    $value = substr($value, 0, 16);
+    $d = DateTime::createFromFormat("Y-m-d H:i", $value);
+    // So lại chuỗi: PHP tự đổi "2026-13-45" thành một ngày khác thay vì báo lỗi
+    if (!$d || $d->format("Y-m-d H:i") !== $value) fail("Thời điểm thanh toán không hợp lệ");
+    // Cho lệch 5 phút phòng khi đồng hồ máy admin chạy nhanh hơn server
+    if ($d->getTimestamp() > time() + 300) fail("Thời điểm thanh toán không được ở tương lai");
+    return $value;
 }
 
 function clean_str($value, $max = 200) {
@@ -163,16 +207,75 @@ function clean_str($value, $max = 200) {
     return substr($value, 0, $max);
 }
 
-// Địa chỉ giao xe: gom khoảng trắng / xuống dòng thành một dấu cách, dài 10-255 ký tự và phải có chữ cái.
-// Quá dài thì báo lỗi chứ không cắt bớt: địa chỉ bị cắt là giao nhầm chỗ.
+// Chuỗi nhập vào dài quá thì báo lỗi, không lặng lẽ cắt bớt dữ liệu của người dùng
+function clean_text($value, $max, $label) {
+    $text = clean_str($value, $max + 1);
+    if (!preg_match('/^.{0,' . (int)$max . '}$/su', $text)) fail("$label tối đa $max ký tự");
+    return $text;
+}
+
+// Số nguyên trong khoảng cho phép. Bỏ trống, chữ, số lẻ đều là lỗi (ép kiểu (int) sẽ âm thầm biến chúng thành 0)
+function require_int($value, $min, $max, $error) {
+    $number = is_bool($value) ? false : filter_var($value, FILTER_VALIDATE_INT);
+    if ($number === false || $number < $min || $number > $max) fail($error);
+    return $number;
+}
+
+// Email: khớp với EMAIL_RE trong js/app.js và js/admin.js
+function valid_email($value) {
+    return strlen($value) <= 150 && filter_var($value, FILTER_VALIDATE_EMAIL)
+        && preg_match('/^[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/', $value);
+}
+
+// Mật khẩu mới: 6-72 byte (bcrypt chỉ dùng 72 byte đầu), không được chỉ gồm khoảng trắng
+function check_new_password($password, $label = "Mật khẩu") {
+    if (strlen($password) < 6) fail("$label ít nhất 6 ký tự");
+    if (strlen($password) > 72) fail("$label quá dài (tối đa 72 ký tự)");
+    if (trim($password) === "") fail("$label không được chỉ gồm khoảng trắng");
+}
+
+// Phạm vi hoạt động: chỉ 3 thành phố này. Giá trị là tên file dữ liệu quận / phường / phố trong js/addr/
+// (trang khách đọc cùng những file đó nên danh sách chọn và phần kiểm tra ở đây luôn khớp nhau).
+const SERVICE_CITIES = ["Hà Nội" => "hn", "TP. Hồ Chí Minh" => "hcm", "Đà Nẵng" => "dn"];
+
+// Mã khách gửi lên khi đường/phố của họ không có trong danh sách (tên đường khi đó ghi ở ô chi tiết)
+const ADDRESS_OTHER_STREET = "khac";
+
+// Địa chỉ giao xe khách chọn từ danh sách: ["city", "district", "ward", "street", "detail"].
+// Kiểm tra từng cấp thuộc đúng cấp trên rồi ghép thành một dòng để lưu:
+//   "Số 12, Hàng Bài, Phường Hàng Bài, Quận Hoàn Kiếm, Hà Nội"
+// Trả về ["city" => ..., "text" => ...].
 function require_address($value) {
-    $address = trim(preg_replace('/\s+/u', " ", clean_str($value, 1000)) ?? "");
-    if ($address === "") fail("Vui lòng nhập địa chỉ giao xe");
-    if (!preg_match('/^.{10,}$/u', $address) || !preg_match('/\p{L}/u', $address)) {
-        fail("Địa chỉ giao xe chưa đủ cụ thể");
+    if (!is_array($value)) fail("Vui lòng chọn địa chỉ giao xe");
+    $get = fn($key) => clean_str($value[$key] ?? "", 100);
+
+    $city = $get("city");
+    if ($city === "") fail("Vui lòng chọn Tỉnh/Thành phố");
+    if (!isset(SERVICE_CITIES[$city])) fail("GoDrive chỉ giao xe tại Hà Nội, Đà Nẵng và TP. Hồ Chí Minh");
+    $file = dirname(__DIR__) . "/js/addr/" . SERVICE_CITIES[$city] . ".json";
+    $data = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
+    if (!$data) fail("Máy chủ thiếu dữ liệu địa chỉ", 500);
+
+    $district = null;
+    foreach ($data["districts"] as $d) {
+        if ($d["name"] === $get("district")) { $district = $d; break; }
     }
-    if (!preg_match('/^.{10,255}$/u', $address)) fail("Địa chỉ giao xe tối đa 255 ký tự");
-    return $address;
+    if (!$district) fail("Vui lòng chọn Quận/Huyện");
+    $ward = $get("ward");
+    if (!in_array($ward, $district["wards"], true)) fail("Vui lòng chọn Phường/Xã");
+    $street = $get("street");
+    $other = $street === ADDRESS_OTHER_STREET;
+    if (!$other && !in_array($street, $district["streets"], true)) fail("Vui lòng chọn Đường/Phố");
+
+    // Quá dài thì báo lỗi chứ không cắt bớt: địa chỉ bị cắt là giao nhầm chỗ
+    $detail = trim(preg_replace('/\s+/u', " ", clean_str($value["detail"] ?? "", 1000)) ?? "", " ,");
+    if ($detail === "") fail("Vui lòng nhập địa chỉ chi tiết");
+    if (!preg_match('/[\p{L}\p{N}]/u', $detail)) fail("Địa chỉ chi tiết phải có số nhà hoặc tên tòa nhà");
+    if (!preg_match('/^.{1,100}$/u', $detail)) fail("Địa chỉ chi tiết tối đa 100 ký tự");
+    if ($other && !preg_match('/\p{L}{2,}/u', $detail)) fail("Hãy ghi tên đường/phố trong địa chỉ chi tiết");
+
+    $parts = $other ? [$detail] : [$detail, $street];
+    return ["city" => $city, "text" => implode(", ", array_merge($parts, [$ward, $district["name"], $city]))];
 }
 
 function valid_date($value) {
@@ -181,13 +284,15 @@ function valid_date($value) {
     return $d && $d->format("Y-m-d") === $value;
 }
 
-// Số điện thoại: chỉ gồm chữ số, 9-10 số
+// Số di động Việt Nam: 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09 (khớp với PHONE_RE trong js/app.js)
+const PHONE_ERROR = "Số điện thoại phải gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09";
 function valid_phone($value) {
-    return (bool)preg_match('/^\d{9,10}$/', $value);
+    return (bool)preg_match('/^0[35789]\d{8}$/D', $value);
 }
 
-// Họ tên: chỉ gồm chữ cái (kể cả tiếng Việt có dấu), các từ cách nhau một khoảng trắng
+// Họ tên: chỉ gồm chữ cái (kể cả tiếng Việt có dấu), các từ cách nhau một khoảng trắng, ít nhất 2 chữ cái
 function valid_name($value) {
+    if (preg_match_all('/\p{L}/u', $value) < 2) return false;
     return (bool)preg_match('/^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u', $value);
 }
 
@@ -195,7 +300,7 @@ function valid_name($value) {
 function clean_image_url($value) {
     $url = is_scalar($value) ? trim((string)$value) : "";
     if ($url === "") return "";
-    if (strlen($url) > 2000 || !preg_match("#^https?://#i", $url)) {
+    if (strlen($url) > 2000 || !preg_match('#^https?://[^\s"\'<>]+$#i', $url)) {
         fail("Link ảnh phải bắt đầu bằng http:// hoặc https://");
     }
     return $url;

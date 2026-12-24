@@ -511,8 +511,18 @@ textarea:focus {
   box-shadow: var(--ring);
 }
 
-input.invalid {
+input.invalid,
+select.invalid,
+textarea.invalid {
   border-color: var(--red);
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--red);
 }
 
 input[type="checkbox"] {
@@ -3186,4 +3196,12 @@ tbody tr.clickable {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Nút chưa dùng được: chưa tới ngày bàn giao, trạng thái giao dịch không hợp lệ */
+.act:disabled:not(.loading),
+.modal-actions .btn:disabled:not(.loading),
+.seg-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
 }

@@ -11,8 +11,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <meta name="app-version" content="2026.12.24-2229" />
-    <link rel="stylesheet" href="/css/admin.css?v=2026.12.24-2229" />
+    <meta name="app-version" content="2026.12.24-2350" />
+    <link rel="stylesheet" href="/css/admin.css?v=2026.12.24-2350" />
     <script>
         // Áp dụng chế độ sáng/tối trước khi trang hiển thị để tránh nháy màu
         (function () {
@@ -222,15 +222,15 @@
                     </div>
                     <div class="car-editor-fields">
                         <label class="field"><span class="field-label" data-i18n="car.imageUrl">Link ảnh xe</span>
-                            <input type="url" id="carImageUrl" placeholder="https://example.com/car.jpg" />
+                            <input type="url" id="carImageUrl" maxlength="2000" placeholder="https://example.com/car.jpg" />
                         </label>
                         <p class="field-hint" data-i18n="car.imageHint">Dán URL ảnh bắt đầu bằng https:// (JPG, PNG, WEBP)</p>
                         <button type="button" class="btn btn-outline btn-sm" id="carImageClearBtn"><svg class="i"><use href="#i-trash" /></svg><span data-i18n="car.clearImage">Xóa ảnh</span></button>
                     </div>
                 </div>
                 <div class="form-grid">
-                    <label class="field"><span class="field-label" data-i18n="car.name">Tên xe *</span><input id="carName" required placeholder="Toyota Camry" /></label>
-                    <label class="field"><span class="field-label" data-i18n="car.brand">Hãng xe</span><input id="carBrand" placeholder="Toyota" /></label>
+                    <label class="field"><span class="field-label" data-i18n="car.name">Tên xe *</span><input id="carName" required maxlength="100" placeholder="Toyota Camry" /></label>
+                    <label class="field"><span class="field-label" data-i18n="car.brand">Hãng xe *</span><input id="carBrand" required maxlength="50" placeholder="Toyota" /></label>
                     <label class="field"><span class="field-label" data-i18n="car.type">Loại xe</span>
                         <select id="carType">
                             <option value="Sedan">Sedan</option>
@@ -238,8 +238,8 @@
                             <option value="Hatchback">Hatchback</option>
                         </select>
                     </label>
-                    <label class="field"><span class="field-label" data-i18n="car.seats">Số chỗ</span><input id="carSeats" required type="number" min="1" max="50" value="5" /></label>
-                    <label class="field"><span class="field-label" data-i18n="car.price">Giá thuê / ngày (₫) *</span><input id="carPrice" required type="number" min="1" step="10000" /></label>
+                    <label class="field"><span class="field-label" data-i18n="car.seats">Số chỗ *</span><input id="carSeats" required type="number" min="1" max="50" step="1" value="5" /></label>
+                    <label class="field"><span class="field-label" data-i18n="car.price">Giá thuê / ngày (₫) *</span><input id="carPrice" required type="number" min="1" max="1000000000" step="1000" /></label>
                     <label class="field"><span class="field-label" data-i18n="car.location">Địa điểm</span>
                         <select id="carLocation">
                             <option value="Hà Nội">Hà Nội</option>
@@ -269,13 +269,13 @@
             </div>
             <form id="maintForm" novalidate>
                 <label class="field"><span class="field-label" data-i18n="maint.car">Xe *</span><select id="m_car" required></select></label>
-                <label class="field"><span class="field-label" data-i18n="maint.type">Hạng mục *</span><input id="m_type" required /></label>
+                <label class="field"><span class="field-label" data-i18n="maint.type">Hạng mục *</span><input id="m_type" required maxlength="100" /></label>
                 <div class="form-grid">
                     <label class="field"><span class="field-label" data-i18n="maint.start">Ngày bắt đầu</span><input id="m_start" type="date" required /></label>
                     <label class="field"><span class="field-label" data-i18n="maint.end">Ngày kết thúc</span><input id="m_end" type="date" required /></label>
                 </div>
-                <label class="field"><span class="field-label" data-i18n="maint.cost">Chi phí dự kiến (₫)</span><input id="m_cost" type="number" min="0" step="10000" value="0" /></label>
-                <label class="field"><span class="field-label" data-i18n="maint.note">Ghi chú</span><textarea id="m_note" rows="3"></textarea></label>
+                <label class="field"><span class="field-label" data-i18n="maint.cost">Chi phí dự kiến (₫)</span><input id="m_cost" type="number" min="0" max="1000000000" step="1000" value="0" /></label>
+                <label class="field"><span class="field-label" data-i18n="maint.note">Ghi chú</span><textarea id="m_note" rows="3" maxlength="500"></textarea></label>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-ghost" data-close="maintModal" data-i18n="action.cancel">Hủy</button>
                     <button class="btn btn-primary" type="submit" id="maintSaveBtn"><span data-i18n="maint.save">Lên lịch</span></button>
@@ -329,7 +329,7 @@
                 <p class="form-section-title" data-i18n="pay.status">Trạng thái giao dịch</p>
                 <div class="seg seg-3" id="paymentStatus" role="radiogroup"></div>
                 <div class="form-grid">
-                    <label class="field"><span class="field-label" data-i18n="pay.amount">Số tiền (₫)</span><input id="paymentAmount" type="number" min="0" step="1000" /></label>
+                    <label class="field"><span class="field-label" data-i18n="pay.amount">Số tiền (₫)</span><input id="paymentAmount" type="number" min="0" max="100000000000" step="1000" /></label>
                     <label class="field"><span class="field-label" data-i18n="pay.paidAt">Thời điểm thu tiền</span><input id="paymentPaidAt" type="datetime-local" /></label>
                 </div>
                 <p class="field-hint" id="paymentAmountHint"></p>
@@ -381,9 +381,9 @@
             <p class="form-section-title" data-i18n="admins.create">Tạo tài khoản mới</p>
             <form id="newAdminForm" novalidate>
                 <div class="form-grid">
-                    <label class="field"><span class="field-label" data-i18n="admins.name">Tên hiển thị *</span><input id="a_name" required /></label>
-                    <label class="field"><span class="field-label" data-i18n="admins.username">Username *</span><input id="a_user" required autocomplete="off" placeholder="admin2" /></label>
-                    <label class="field"><span class="field-label">Email</span><input id="a_email" type="email" placeholder="admin2@godrive.vn" /></label>
+                    <label class="field"><span class="field-label" data-i18n="admins.name">Tên hiển thị *</span><input id="a_name" required maxlength="100" /></label>
+                    <label class="field"><span class="field-label" data-i18n="admins.username">Username *</span><input id="a_user" required maxlength="50" autocomplete="off" placeholder="admin2" /></label>
+                    <label class="field"><span class="field-label">Email</span><input id="a_email" type="email" maxlength="150" placeholder="admin2@godrive.vn" /></label>
                     <label class="field"><span class="field-label" data-i18n="admins.password">Mật khẩu * (≥ 6 ký tự)</span><input id="a_pwd" required type="password" autocomplete="new-password" /></label>
                 </div>
                 <div class="modal-actions">
@@ -416,8 +416,8 @@
         </div>
     </div>
 
-    <script src="/js/car-art.js?v=2026.12.24-2229"></script>
-    <script src="/js/admin.js?v=2026.12.24-2229"></script>
+    <script src="/js/car-art.js?v=2026.12.24-2350"></script>
+    <script src="/js/admin.js?v=2026.12.24-2350"></script>
 </body>
 
 </html>

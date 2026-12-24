@@ -33,7 +33,7 @@ T::test("duyệt đơn dùng hình thức KHÁCH đã chọn khi đặt, admin k
     $id = T::code(book([
         "customerName" => "Khách Chọn", "customerPhone" => "0977000111",
         "carId" => 4, "startDate" => date("Y-m-d", strtotime("+50 days")), "endDate" => date("Y-m-d", strtotime("+52 days")),
-        "location" => "Đà Nẵng", "deliveryAddress" => "5 Bạch Đằng, Hải Châu, Đà Nẵng", "paymentMethod" => "ZaloPay"]), 200)["json"]["id"];
+        "deliveryAddress" => addr("Đà Nẵng"), "paymentMethod" => "ZaloPay"]), 200)["json"]["id"];
 
     // Không gửi paymentMethod: lấy hình thức khách đã chọn
     $r = T::code(T::req("PATCH", "/api/orders.php?id=$id", ["status" => "confirmed"], $tok), 200)["json"];
@@ -83,21 +83,18 @@ T::test("duyệt lại đơn ĐÃ HỦY: dùng lại giao dịch chờ thu, khô
     T::eq((int)T::val("SELECT amount_edited FROM payments WHERE id = 9004"), 0, "cờ sửa tay được xóa");
 });
 
-T::test("duyệt rồi hủy đơn ĐÃ THU TIỀN: giao dịch thành hoàn tiền, trừ lại tiền, trả xe", function () {
+T::test("duyệt rồi hủy đơn ĐÃ THU TIỀN: giao dịch thành hoàn tiền, trừ lại tiền", function () {
     T::seed();
     $tok = T::login();
     T::code(T::req("PATCH", "/api/orders.php?id=100",
         ["status" => "confirmed", "paymentMethod" => "Tiền mặt", "paymentStatus" => "paid"], $tok), 200);
     $after = (int)T::val("SELECT total_spent FROM customers WHERE id = 1");
-    T::code(T::req("PATCH", "/api/orders.php?action=mark-rented&id=100", null, $tok), 200);
-    T::eq(T::val("SELECT status FROM cars WHERE id = 1"), "rented");
 
     T::code(T::req("PATCH", "/api/orders.php?id=100", ["status" => "cancelled"], $tok), 200);
     $p = T::row("SELECT status, refunded_at FROM payments WHERE booking_id = 100");
     T::eq($p["status"], "refunded", "giao dịch đã thu -> hoàn tiền");
     T::truthy($p["refunded_at"] !== null, "phải đóng mốc hoàn tiền");
     T::eq((int)T::val("SELECT total_spent FROM customers WHERE id = 1"), $after - 1700000, "tiền được trừ lại");
-    T::eq(T::val("SELECT status FROM cars WHERE id = 1"), "available", "xe được trả về khả dụng");
 });
 
 T::test("hủy đơn CHƯA THU TIỀN: xóa hẳn giao dịch chờ thu", function () {
@@ -256,6 +253,25 @@ T::test("sửa số tiền: đánh dấu đã sửa tay, syncAmount lấy lại 
     T::code(T::req("PATCH", "/api/users.php?action=payments&id=9003", ["amount" => 100000000000], $tok), 200, "biên trên");
 });
 
+T::test("số tiền bỏ trống / không phải số bị từ chối, không tự lưu thành 0 đồng", function () {
+    T::seed();
+    $tok = T::login();
+    foreach (["", null, "abc", "12abc", 1.5, true, ["1"]] as $a) {
+        T::err(T::req("PATCH", "/api/users.php?action=payments&id=9003", ["amount" => $a], $tok), 400, "Vui lòng nhập số tiền", json_encode($a));
+    }
+    T::eq((int)T::val("SELECT amount FROM payments WHERE id = 9003"), 1560000, "số tiền giữ nguyên");
+});
+
+T::test("thời điểm thu tiền: không nhận tương lai và ngày không có thật", function () {
+    T::seed();
+    $tok = T::login();
+    foreach (["2030-01-01 10:00", date("Y-m-d H:i", time() + 3600)] as $x) {
+        T::err(T::req("PATCH", "/api/users.php?action=payments&id=9001", ["paidAt" => $x], $tok), 400, "tương lai", $x);
+    }
+    T::err(T::req("PATCH", "/api/users.php?action=payments&id=9001", ["paidAt" => "2026-02-30 10:00"], $tok), 400, "không hợp lệ");
+    T::code(T::req("PATCH", "/api/users.php?action=payments&id=9001", ["paidAt" => date("Y-m-d H:i")], $tok), 200, "ngay bây giờ");
+});
+
 T::test("giao dịch: giá trị enum sai, id sai, không có token", function () {
     $tok = T::login();
     T::err(T::req("PATCH", "/api/users.php?action=payments&id=9003", ["method" => "Bitcoin"], $tok), 400, "Hình thức thanh toán");
@@ -269,7 +285,8 @@ T::test("giao dịch: giá trị enum sai, id sai, không có token", function (
 
 T::test("ghi chú giao dịch bị cắt còn 120 ký tự", function () {
     $tok = T::login();
-    $r = T::code(T::req("PATCH", "/api/users.php?action=payments&id=9003", ["note" => str_repeat("ă", 200)], $tok), 200)["json"];
+    $r = T::code(T::req("PATCH", "/api/users.php?action=payments&id=9003", ["note" => str_repeat("ă", 120)], $tok), 200)["json"];
+    T::err(T::req("PATCH", "/api/users.php?action=payments&id=9003", ["note" => str_repeat("ă", 121)], $tok), 400, "Ghi chú tối đa 120");
     T::eq(mb_strlen($r["note"]), 120);
 });
 

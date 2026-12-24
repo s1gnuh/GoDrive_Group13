@@ -12,13 +12,15 @@
 
     // Tên file PNG trong img/brands/: chỉ phần biểu tượng (icon), không kèm tên hãng.
     // Nguồn: Wikimedia Commons (Toyota, VinFast) và Simple Icons - huy hiệu chính hãng hiện hành.
+    // BMW: tự vẽ lại huy hiệu tròn xanh trắng.
     const LOGOS = {
         toyota: "toyota.png",
         honda: "honda.png",
         mazda: "mazda.png",
         hyundai: "hyundai.png",
         kia: "kia.png",
-        vinfast: "vinfast.png"
+        vinfast: "vinfast.png",
+        bmw: "bmw.png"
     };
 
     function key(name) {

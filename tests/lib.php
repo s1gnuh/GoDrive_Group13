@@ -102,7 +102,7 @@ class T
         }
         $n = self::$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = " .
              self::$pdo->quote($c["name"]))->fetchColumn();
-        if ((int)$n !== 6) self::bail("schema.sql chỉ tạo được $n/6 bảng");
+        if ((int)$n !== 7) self::bail("schema.sql chỉ tạo được $n/7 bảng");
     }
 
     // Dữ liệu mẫu CỐ ĐỊNH cho test (không phụ thuộc data/*.json)
@@ -113,6 +113,7 @@ class T
             $db->exec("DELETE FROM $t");
             $db->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
         }
+        $db->exec("DELETE FROM login_attempts");
         $db->prepare("INSERT INTO admins (id, username, name, email, password_hash) VALUES (1,'admin','Administrator','admin@godrive.vn',?)")
            ->execute([password_hash("admin123", PASSWORD_BCRYPT)]);
 
@@ -133,16 +134,18 @@ class T
         $st->execute([1, "Khách Một", "mot@example.com", "0901111001", "2026-06-12", 8, 6800000]);
         $st->execute([2, "Khách Hai", "hai@example.com", "0912 345 678", "2026-07-03", 2, 0]);
 
-        // Đơn cũ (ngày trong quá khứ) -> không chặn các đơn test đặt cho ngày tương lai
+        // Đơn mẫu nằm trong quá khứ hoặc rất xa (sau hơn 1 năm) -> không chặn các đơn test đặt cho ngày tương lai.
+        // Đơn 100 và 104 phải ở tương lai vì đơn quá ngày thì không duyệt được.
+        $far = fn($n) => date("Y-m-d", strtotime("+" . (400 + $n) . " days"));
         $b = $db->prepare("INSERT INTO bookings (id,customer_name,customer_email,customer_phone,car_id,car_name,
                            start_date,end_date,location,total,status,payment_method,approved_at)
                            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
         $rows = [
-            [100, "Khách Một", "mot@example.com", "0901111001", 1, "Toyota Camry", "2026-01-05", "2026-01-07", "Hà Nội", 1700000, "pending",   null,           null],
+            [100, "Khách Một", "mot@example.com", "0901111001", 1, "Toyota Camry", $far(0), $far(2), "Hà Nội", 1700000, "pending",   null,           null],
             [101, "Khách Một", "mot@example.com", "0901111001", 2, "Mazda CX-5",   "2026-01-10", "2026-01-12", "TP. Hồ Chí Minh", 1900000, "confirmed", "Chuyển khoản", "2026-01-09 09:00:00"],
             [102, "Khách Hai", "hai@example.com", "0912 345 678", 4, "Honda City", "2026-02-01", "2026-02-02", "Đà Nẵng", 650000, "cancelled", "Thẻ tín dụng", "2026-01-31 08:00:00"],
             [103, "Khách Hai", "hai@example.com", "0912 345 678", 5, "Kia Seltos", "2026-02-10", "2026-02-12", "Đà Nẵng", 1560000, "confirmed", "Tiền mặt",     "2026-02-09 10:00:00"],
-            [104, "Khách Hai", "hai@example.com", "0912 345 678", 4, "Honda City", "2026-03-01", "2026-03-02", "Đà Nẵng", 650000, "cancelled", "Ví MoMo",      "2026-02-28 10:00:00"],
+            [104, "Khách Hai", "hai@example.com", "0912 345 678", 4, "Honda City", $far(0), $far(1), "Đà Nẵng", 650000, "cancelled", "Ví MoMo",      "2026-02-28 10:00:00"],
             [105, "Khách Một", "mot@example.com", "0901111001", 6, "Honda Brio",   "2026-03-05", "2026-03-06", "TP. Hồ Chí Minh", 480000, "pending", null,       null],
         ];
         foreach ($rows as $r) $b->execute($r);
@@ -282,16 +285,26 @@ class T
     {
         static $hash = null;
         $hash = $hash ?? password_hash("matkhau123", PASSWORD_BCRYPT);
-        $id = self::val("SELECT id FROM customers WHERE email = ?", [$email]);
-        if ($id === false) {
+        $row = self::row("SELECT id, password_hash FROM customers WHERE email = ?", [$email]);
+        $id = $row["id"] ?? null;
+        if (!$row) {
             self::exec("INSERT INTO customers (name, email, phone, joined_at, password_hash)
                         VALUES ('Nguyễn Văn Kiểm', ?, '0987654321', CURDATE(), ?)", [$email, $hash]);
             $id = self::$pdo->lastInsertId();
+            $row = ["password_hash" => $hash];
         }
         // Tự ký giống make_token() ở api/_helpers.php; đăng nhập qua HTTP có nhóm test riêng (08-customer.php)
         $b64 = fn($s) => rtrim(strtr(base64_encode($s), "+/", "-_"), "=");
-        $body = $b64(json_encode(["id" => (int)$id, "email" => $email, "role" => "customer", "exp" => time() + 3600]));
+        $body = $b64(json_encode(["id" => (int)$id, "email" => $email, "role" => "customer",
+            "pwd" => substr(hash("sha256", (string)$row["password_hash"]), 0, 16), "exp" => time() + 3600]));
         return $body . "." . $b64(hash_hmac("sha256", $body, str_repeat("test-secret-", 4), true));
+    }
+
+    // Dời một đơn mẫu về khoảng ngày đang thuê (hôm nay -> 2 ngày nữa) để bàn giao xe được
+    public static function current($bookingId)
+    {
+        self::exec("UPDATE bookings SET start_date = ?, end_date = ? WHERE id = ?",
+            [date("Y-m-d"), date("Y-m-d", strtotime("+2 days")), $bookingId]);
     }
 
     // ---------------- Truy vấn DB để kiểm chứng ----------------

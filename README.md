@@ -113,8 +113,8 @@ Everything runs on **plain HTML, CSS, JavaScript and PHP 8**, with data in **MyS
 |---|---|
 | **Browse** | Filter by body type (Sedan / SUV / Hatchback), brand and city; sort by price or popularity; brand marquee and city cards as shortcuts |
 | **Car presentation** | Photos or generated SVG illustrations matching body type and paint colour; details popup with specs, inclusions and similar cars |
-| **Booking** | Sign-in required; customer picks the payment method (non-cash methods show an illustrative, non-scannable QR); live total (daily rate × days); input rules (name: letters only, phone: 9–10 digits); double bookings blocked; max 90 days |
-| **Delivery address** | Required when booking; saved to the account after a successful booking, pre-filled next time, and editable by the customer in **My bookings**. Each booking keeps its own copy |
+| **Booking** | Sign-in required; customer picks the payment method (non-cash methods show an illustrative, non-scannable QR); live total (daily rate × days); input rules (name: letters only, phone: 10-digit mobile number); double bookings blocked; max 90 days |
+| **Delivery address** | Chosen from lists: city (Hanoi, Da Nang, Ho Chi Minh City only) → district → ward → street, plus one free-text detail line. A car is delivered only within its own city. Saved to the account after a successful booking, pre-filled next time, and editable by the customer in **My bookings**. Each booking keeps its own copy |
 | **My bookings** | Signed-in customers see only their own bookings: booking and **payment status** plus **membership tier** and total rented |
 | **Experience** | Vietnamese ↔ English, light ↔ dark (follows the OS on first visit), mobile-first layout, user guide popup, one-click "load latest version" |
 
@@ -244,7 +244,7 @@ Connection details (host, user, password, database) live in `api/_config.php`. T
 ### Book
 
 1. Click **Book** on a card (or **Book this car** in the details popup).
-2. Enter your name (letters only), phone (9–10 digits) and email.
+2. Enter your name (letters only), phone (10-digit mobile number) and email.
 3. Pick the location and dates (up to 90 days), check the **Total**, then **Confirm booking**.
 4. Note the **booking code**. The booking stays **Pending** until it is approved.
 
@@ -260,7 +260,7 @@ Sign in and click **My bookings** to see each booking's status, payment status (
 
 - Use the tabs (**All / Pending / Confirmed / Cancelled**) and search (code, name, phone, email, car).
 - **Approve** opens a dialog: pick the **payment method** (cash, bank transfer, credit card, MoMo, ZaloPay, VNPay), choose **collected** or **not collected**, add an optional reference, then confirm.
-- **Hand over** marks the car as *On rent*; when it is returned, set the car back to *Available* in **Fleet**.
+- **Hand over** marks the car as *On rent* (from the pick-up date, one booking per car); when it is returned, click **Take back** and the car is *Available* again.
 - **Cancel** always asks for confirmation; cancelling an approved booking refunds or removes its transaction.
 
 ### Payments
@@ -316,6 +316,7 @@ The script stamps a new version into `version.json` and the HTML `?v=` links, th
 ├── js/
 │   ├── app.js            # Customer site logic + translations
 │   ├── admin.js          # Admin logic + translations
+│   ├── addr/             # Districts, wards, streets of the 3 cities (2019 boundaries, MIT)
 │   ├── car-art.js        # SVG car illustrations shared by both sites
 │   └── brand-logos.js    # Official brand logos (img/brands/), shared by both sites
 ├── img/brands/           # Brand logo PNGs used by brand-logos.js
@@ -369,18 +370,21 @@ All endpoints return JSON. Protected endpoints read `Authorization: Bearer <toke
 
 | Endpoint | Method | Description | Auth |
 |---|---|---|---|
-| `api/products.php` | GET | List cars | — |
+| `api/products.php` | GET | List cars; with `startDate` & `endDate` each car also has `bookable` | — |
 | `api/products.php` | POST · PUT · DELETE | Add, edit, delete a car | ✔ |
 | `api/products.php?action=status&id=` | PATCH | Change car status | ✔ |
 | `api/auth.php?action=register` · `login` | POST | Customer sign-up / sign-in | — |
 | `api/auth.php?action=me` | GET | Current customer | Customer |
-| `api/auth.php?action=address` | PATCH | Change the saved delivery address (empty = remove) | Customer |
+| `api/auth.php?action=change-password` | POST | Change the customer's own password | Customer |
+| `api/auth.php?action=address` | PATCH | Change the saved delivery address (`null` = remove) | Customer |
 | `api/orders.php` | POST | Create a booking (`paymentMethod`, `deliveryAddress` required) | Customer |
 | `api/orders.php?action=lookup` | GET | The signed-in customer's bookings, payment status and tier | Customer |
 | `api/users.php?action=reset-password&id=` | POST | Issue a temporary password for a customer | ✔ |
 | `api/orders.php` | GET | List all bookings | ✔ |
 | `api/orders.php?id=` | PATCH | Approve (`status`, `paymentMethod`, `paymentStatus`, `paymentNote`) or cancel | ✔ |
+| `api/orders.php?action=cancel&id=` | PATCH | Cancel your own pending booking | Customer |
 | `api/orders.php?action=mark-rented&id=` | PATCH | Hand over the car | ✔ |
+| `api/orders.php?action=mark-returned&id=` | PATCH | Take the car back | ✔ |
 | `api/users.php` | GET | Customers with tier and rank | ✔ |
 | `api/users.php?action=payments` | GET | Transactions (synced with bookings) | ✔ |
 | `api/users.php?action=payments&id=` | PATCH | Edit `method`, `status`, `amount` / `syncAmount`, `paidAt`, `note` | ✔ |

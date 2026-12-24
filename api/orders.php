@@ -57,18 +57,20 @@ if ($method === "GET") {
     respond(array_map("booking_out", db_all("SELECT * FROM bookings ORDER BY id DESC")));
 }
 
+// Mỗi khách giữ tối đa bấy nhiêu đơn chờ duyệt, để một người không giữ chỗ hết đội xe
+const MAX_PENDING_BOOKINGS = 3;
+
 if ($method === "POST" && $action === "") {
     // Đặt xe BẮT BUỘC đăng nhập: mỗi đơn luôn gắn với một tài khoản có thật.
     $account = require_customer();
     $body = body_json();
-    $customerName = preg_replace('/\s+/u', " ", clean_str($body["customerName"] ?? "", 100));
+    $customerName = preg_replace('/\s+/u', " ", clean_text($body["customerName"] ?? "", 100, "Họ tên"));
     $customerPhone = clean_str($body["customerPhone"] ?? "", 20);
     // Email lấy thẳng từ tài khoản, không nhận từ client -> không thể đặt đơn mang tên người khác
     $customerEmail = $account["email"];
     $carId = (int)($body["carId"] ?? 0);
     $startDate = $body["startDate"] ?? "";
     $endDate = $body["endDate"] ?? "";
-    $location = clean_str($body["location"] ?? "", 100);
     $payMethod = $body["paymentMethod"] ?? "";
 
     if (!$customerName || !$customerPhone || !$carId || !$startDate || !$endDate) {
@@ -77,27 +79,33 @@ if ($method === "POST" && $action === "") {
     // Khách tự chọn hình thức thanh toán khi đặt; admin chỉ xác nhận lúc duyệt đơn
     if ($payMethod === "") fail("Vui lòng chọn hình thức thanh toán");
     require_enum($payMethod, PAYMENT_METHODS, "Hình thức thanh toán");
-    if (!valid_name($customerName)) fail("Họ tên chỉ được chứa chữ cái");
-    if (!valid_phone($customerPhone)) fail("Số điện thoại chỉ được gồm 9-10 chữ số");
+    if (!valid_name($customerName)) fail("Họ tên chỉ được chứa chữ cái, ít nhất 2 chữ");
+    if (!valid_phone($customerPhone)) fail(PHONE_ERROR);
     $address = require_address($body["deliveryAddress"] ?? "");
     if (!valid_date($startDate) || !valid_date($endDate)) fail("Ngày không hợp lệ");
     if ($startDate < date("Y-m-d")) fail("Ngày nhận xe không được ở quá khứ");
+    if ($startDate > date("Y-m-d", strtotime("+1 year"))) fail("Chỉ nhận đặt xe trước tối đa 1 năm");
     if ($endDate <= $startDate) fail("Ngày trả xe phải sau ngày nhận xe");
     if ((strtotime($endDate) - strtotime($startDate)) / 86400 > 90) fail("Thời gian thuê tối đa 90 ngày");
 
-    $bookingId = db_tx(function () use ($customerName, $customerEmail, $customerPhone, $carId, $startDate, $endDate, $location, $address, $payMethod, $account) {
+    $bookingId = db_tx(function () use ($customerName, $customerEmail, $customerPhone, $carId, $startDate, $endDate, $address, $payMethod, $account) {
         // FOR UPDATE khóa dòng xe này tới khi transaction kết thúc:
         // 2 người cùng đặt 1 xe cùng lúc sẽ phải xếp hàng, nên không thể cùng lọt qua bước kiểm tra trùng lịch
         $car = db_one("SELECT * FROM cars WHERE id = ? FOR UPDATE", [$carId]);
         if (!$car) fail("Không tìm thấy xe", 404);
-        if ($car["status"] !== "available") fail("Xe không khả dụng");
+        // Xe ở thành phố nào thì chỉ giao trong thành phố đó
+        if ($address["city"] !== $car["location"]) fail("Xe này chỉ giao trong khu vực " . $car["location"]);
 
-        // Hai khoảng thời gian giao nhau khi: bắt đầu mới < kết thúc cũ VÀ kết thúc mới > bắt đầu cũ
-        $overlap = db_value("SELECT COUNT(*) FROM bookings
-                             WHERE car_id = ? AND status IN ('pending', 'confirmed')
-                               AND start_date < ? AND end_date > ?",
-                             [$carId, $endDate, $startDate]);
-        if ($overlap) fail("Xe đã có đơn trong khoảng thời gian này");
+        $busy = car_busy_reason($car, car_schedules($carId), $startDate, $endDate);
+        if ($busy) fail($busy);
+
+        // Khóa dòng khách rồi mới đếm: gửi nhiều đơn cùng lúc cũng không vượt được giới hạn
+        db_one("SELECT id FROM customers WHERE id = ? FOR UPDATE", [$account["id"]]);
+        $waiting = db_value("SELECT COUNT(*) FROM bookings
+                             WHERE customer_email = ? AND status = 'pending' AND end_date >= ?", [$customerEmail, date("Y-m-d")]);
+        if ($waiting >= MAX_PENDING_BOOKINGS) {
+            fail("Bạn đang có " . MAX_PENDING_BOOKINGS . " đơn chờ duyệt. Hãy đợi GoDrive xác nhận hoặc hủy bớt đơn trước khi đặt thêm");
+        }
 
         $days = max(1, (int)ceil((strtotime($endDate) - strtotime($startDate)) / 86400));
         $total = $days * (int)$car["price"];
@@ -107,7 +115,7 @@ if ($method === "POST" && $action === "") {
                                    start_date, end_date, location, delivery_address, total, payment_method)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [$customerName, $customerEmail, $customerPhone, $carId, $car["name"],
-             $startDate, $endDate, $location !== "" ? $location : $car["location"], $address, $total, $payMethod]
+             $startDate, $endDate, $car["location"], $address["text"], $total, $payMethod]
         );
 
         // Đếm số đơn ngay khi đặt; tiền thuê chỉ được cộng khi admin xác nhận đơn (xem phần PATCH).
@@ -115,11 +123,26 @@ if ($method === "POST" && $action === "") {
         // Đặt thành công thì địa chỉ giao xe được lưu vào tài khoản để điền sẵn cho lần sau
         // (cùng transaction: đơn không tạo được thì địa chỉ cũng không đổi).
         db_exec("UPDATE customers SET total_bookings = total_bookings + 1, address = ? WHERE id = ?",
-            [$address, $account["id"]]);
+            [$address["text"], $account["id"]]);
         return $id;
     });
 
     respond(booking_out(db_one("SELECT * FROM bookings WHERE id = ?", [$bookingId])));
+}
+
+// Khách tự hủy đơn của mình khi đơn còn chờ duyệt. Đơn đã duyệt có liên quan tới tiền nên phải gọi GoDrive.
+if ($method === "PATCH" && $action === "cancel") {
+    $account = require_customer();
+    $id = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
+    db_tx(function () use ($id, $account) {
+        $booking = db_one("SELECT * FROM bookings WHERE id = ? AND customer_email = ? FOR UPDATE", [$id, $account["email"]]);
+        if (!$booking) fail("Không tìm thấy đơn", 404);
+        if ($booking["status"] === "cancelled") fail("Đơn này đã được hủy");
+        if ($booking["status"] !== "pending") fail("Đơn đã được duyệt, vui lòng gọi GoDrive để hủy");
+        db_exec("UPDATE bookings SET status = 'cancelled' WHERE id = ?", [$id]);
+        db_exec("UPDATE customers SET total_bookings = GREATEST(0, CAST(total_bookings AS SIGNED) - 1) WHERE id = ?", [$account["id"]]);
+    });
+    respond(booking_out(db_one("SELECT * FROM bookings WHERE id = ?", [$id])));
 }
 
 if ($method === "PATCH") {
@@ -127,11 +150,35 @@ if ($method === "PATCH") {
     $id = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
 
     if ($action === "mark-rented") {
-        $booking = db_one("SELECT * FROM bookings WHERE id = ?", [$id]);
-        if (!$booking) fail("Không tìm thấy đơn", 404);
-        if ($booking["status"] !== "confirmed") fail("Chỉ đơn đã xác nhận mới bàn giao xe được");
-        db_exec("UPDATE cars SET status = 'rented' WHERE id = ?", [$booking["car_id"]]);
-        respond(["success" => true]);
+        // Khóa đơn rồi khóa xe: 2 admin bấm cùng lúc cũng không giao một xe cho hai đơn được
+        db_tx(function () use ($id) {
+            $booking = db_one("SELECT * FROM bookings WHERE id = ? FOR UPDATE", [$id]);
+            if (!$booking) fail("Không tìm thấy đơn", 404);
+            if ($booking["status"] !== "confirmed") fail("Chỉ đơn đã xác nhận mới bàn giao xe được");
+            if ($booking["handed_over_at"] !== null) fail("Đơn này đã bàn giao xe rồi");
+            if ($booking["start_date"] > date("Y-m-d")) fail("Chưa tới ngày nhận xe của đơn này");
+            if ($booking["end_date"] < date("Y-m-d")) fail("Đơn này đã quá ngày trả xe");
+            $car = $booking["car_id"] === null ? null
+                 : db_one("SELECT * FROM cars WHERE id = ? FOR UPDATE", [$booking["car_id"]]);
+            if (!$car) fail("Xe của đơn này đã bị xóa");
+            if ($car["status"] === "rented") fail("Xe đang được khách khác thuê, hãy nhận lại xe trước");
+            if ($car["status"] === "maintenance") fail("Xe đang bảo dưỡng, chưa bàn giao được");
+            db_exec("UPDATE cars SET status = 'rented' WHERE id = ?", [$car["id"]]);
+            db_exec("UPDATE bookings SET handed_over_at = NOW() WHERE id = ?", [$id]);
+        });
+        respond(array_merge(["success" => true], booking_out(db_one("SELECT * FROM bookings WHERE id = ?", [$id]))));
+    }
+
+    if ($action === "mark-returned") {
+        db_tx(function () use ($id) {
+            $booking = db_one("SELECT * FROM bookings WHERE id = ? FOR UPDATE", [$id]);
+            if (!$booking) fail("Không tìm thấy đơn", 404);
+            if ($booking["status"] !== "confirmed" || $booking["handed_over_at"] === null) fail("Đơn này chưa bàn giao xe");
+            if ($booking["returned_at"] !== null) fail("Đơn này đã nhận lại xe rồi");
+            db_exec("UPDATE bookings SET returned_at = NOW() WHERE id = ?", [$id]);
+            db_exec("UPDATE cars SET status = 'available' WHERE id = ? AND status = 'rented'", [$booking["car_id"]]);
+        });
+        respond(array_merge(["success" => true], booking_out(db_one("SELECT * FROM bookings WHERE id = ?", [$id]))));
     }
 
     $data = body_json();
@@ -147,6 +194,20 @@ if ($method === "PATCH") {
         $oldStatus = $booking["status"];
         $total = (int)$booking["total"];
 
+        // Đơn đã giao xe thì không quay lại được: phải nhận lại xe trước, và thuê xong rồi thì đơn đã hoàn thành
+        if ($oldStatus === "confirmed" && $status !== "confirmed" && ($booking["handed_over_at"] ?? null) !== null) {
+            if ($booking["returned_at"] === null) fail("Khách đang giữ xe, hãy nhận lại xe trước");
+            fail("Khách đã thuê và trả xe xong, không hủy được đơn này");
+        }
+        // Duyệt đơn, hoặc mở lại đơn đã hủy: chỗ đó có thể đã qua ngày hoặc đã có người khác đặt
+        if ($status !== $oldStatus && ($status === "confirmed" || $oldStatus === "cancelled")) {
+            if ($booking["end_date"] < date("Y-m-d")) fail("Đơn này đã quá ngày thuê");
+            if ($booking["car_id"] === null) fail("Xe của đơn này đã bị xóa");
+            $car = db_one("SELECT * FROM cars WHERE id = ? FOR UPDATE", [$booking["car_id"]]);
+            $busy = car_busy_reason($car, car_schedules($car["id"]), $booking["start_date"], $booking["end_date"], $id, true);
+            if ($busy) fail($busy);
+        }
+
         // Duyệt đơn: dùng hình thức thanh toán khách đã chọn khi đặt; giao dịch được ghi nhận từ thời điểm này.
         // Đơn cũ (đặt trước khi khách tự chọn) chưa có hình thức -> admin phải gửi kèm paymentMethod
         $approving = $status === "confirmed" && $oldStatus !== "confirmed";
@@ -155,7 +216,7 @@ if ($method === "PATCH") {
             if ($payMethod === "") $payMethod = $data["paymentMethod"] ?? "";
             require_enum($payMethod, PAYMENT_METHODS, "Hình thức thanh toán");
             $payStatus = require_enum($data["paymentStatus"] ?? "pending", ["pending", "paid"], "Trạng thái thanh toán");
-            $payNote = clean_str($data["paymentNote"] ?? "", 120);
+            $payNote = clean_text($data["paymentNote"] ?? "", 120, "Ghi chú");
             db_exec("UPDATE bookings SET status = ?, payment_method = ?, approved_at = NOW() WHERE id = ?",
                 [$status, $payMethod, $id]);
         } else {
@@ -185,27 +246,28 @@ if ($method === "PATCH") {
             }
             $payment = payment_out(payment_find($paymentId));
         } elseif ($oldStatus === "confirmed" && $status !== "confirmed") {
+            $spentCounted = booking_spent_counted($id);
             // Đơn đã duyệt bị hủy: giao dịch chưa thu thì xóa, giao dịch đã thu chuyển sang hoàn tiền
             db_exec("DELETE FROM payments WHERE booking_id = ? AND status = 'pending'", [$id]);
             db_exec("UPDATE payments SET status = 'refunded', refunded_at = NOW()
                      WHERE booking_id = ? AND status = 'paid'", [$id]);
         }
 
-        // Tổng tiền thuê của khách: cộng khi đơn được xác nhận, trừ lại nếu đơn đã xác nhận bị hủy
+        // Tổng tiền thuê của khách: cộng khi đơn được xác nhận, trừ lại nếu đơn đã xác nhận bị hủy.
+        // Số đơn: không tính đơn đã hủy (hủy thì trừ 1, mở lại đơn đã hủy thì cộng lại 1).
+        $countDelta = ($oldStatus === "cancelled" ? 1 : 0) - ($status === "cancelled" ? 1 : 0);
         $delta = 0;
         if ($oldStatus !== "confirmed" && $status === "confirmed") $delta = $total;
-        if ($oldStatus === "confirmed" && $status !== "confirmed") $delta = -$total;
-        if ($delta !== 0) {
+        // Đã hoàn tiền trong mục Thanh toán thì khoản này đã được trừ từ lúc đó, không trừ lần nữa
+        if ($oldStatus === "confirmed" && $status !== "confirmed" && $spentCounted) $delta = -$total;
+        if ($delta !== 0 || $countDelta !== 0) {
             $customer = customer_find($booking["customer_email"], $booking["customer_phone"]);
             if ($customer) {
                 // CAST AS SIGNED: cột UNSIGNED không được âm, nên đổi sang có dấu rồi mới cộng/trừ
-                db_exec("UPDATE customers SET total_spent = GREATEST(0, CAST(total_spent AS SIGNED) + ?) WHERE id = ?",
-                    [$delta, $customer["id"]]);
+                db_exec("UPDATE customers SET total_spent = GREATEST(0, CAST(total_spent AS SIGNED) + ?),
+                                              total_bookings = GREATEST(0, CAST(total_bookings AS SIGNED) + ?) WHERE id = ?",
+                    [$delta, $countDelta, $customer["id"]]);
             }
-        }
-
-        if ($status === "cancelled" && $booking["car_id"] !== null) {
-            db_exec("UPDATE cars SET status = 'available' WHERE id = ? AND status = 'rented'", [$booking["car_id"]]);
         }
 
         return [db_one("SELECT * FROM bookings WHERE id = ?", [$id]), $payment];

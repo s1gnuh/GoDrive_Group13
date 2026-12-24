@@ -34,7 +34,7 @@ T::test("chuỗi tấn công trong thân JSON được lưu nguyên văn, không
     T::seed();
     $tok = T::login();
     $evil = "Xe '; DROP TABLE bookings; -- <script>alert(1)</script>";
-    $r = T::code(T::req("POST", "/api/products.php", ["name" => $evil, "price" => 500000], $tok), 200)["json"];
+    $r = T::code(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => $evil, "price" => 500000], $tok), 200)["json"];
     T::eq($r["name"], $evil, "lưu và trả lại đúng nguyên văn, không escape sai");
     T::eq(T::val("SELECT name FROM cars WHERE id = ?", [$r["id"]]), $evil, "trong DB cũng nguyên văn");
     T::eq((int)T::val("SELECT COUNT(*) FROM bookings"), 6, "bảng bookings còn nguyên");
@@ -60,7 +60,7 @@ T::test("ký tự điều khiển bị loại khỏi chuỗi đầu vào", funct
     T::seed();
     $tok = T::login();
     $r = T::code(T::req("POST", "/api/products.php",
-        ["name" => "Xe\x00\x01\x07Test", "price" => 500000], $tok), 200)["json"];
+        ["brand" => "Toyota", "name" => "Xe\x00\x01\x07Test", "price" => 500000], $tok), 200)["json"];
     T::eq($r["name"], "XeTest", "ký tự NUL và điều khiển bị bỏ");
 });
 
@@ -70,7 +70,7 @@ T::test("tiếng Việt có dấu và emoji đi trọn vòng (utf8mb4)", functio
     T::seed();
     $tok = T::login();
     $name = "Xe Đặc Biệt — Ưu Đãi 😀🚗";
-    $r = T::code(T::req("POST", "/api/products.php", ["name" => $name, "price" => 500000], $tok), 200)["json"];
+    $r = T::code(T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => $name, "price" => 500000], $tok), 200)["json"];
     T::eq($r["name"], $name, "giữ nguyên qua API");
     T::eq(T::val("SELECT name FROM cars WHERE id = ?", [$r["id"]]), $name, "giữ nguyên trong DB");
     $again = current(array_filter(T::req("GET", "/api/products.php")["json"], fn($c) => $c["id"] === $r["id"]));
@@ -84,24 +84,22 @@ T::test("phản hồi JSON khai báo UTF-8 và không escape tiếng Việt thà
     T::truthy(strpos($r["raw"], "Hà Nội") !== false, "tiếng Việt phải ở dạng UTF-8 thật");
 });
 
-T::test("chuỗi vượt giới hạn cột bị cắt chứ không làm vỡ truy vấn", function () {
+T::test("chuỗi vượt giới hạn cột bị từ chối, không bị cắt bớt", function () {
     T::seed();
     $tok = T::login();
-    $r = T::code(T::req("POST", "/api/products.php",
-        ["name" => str_repeat("A", 300), "brand" => str_repeat("B", 300),
-         "location" => str_repeat("C", 300), "price" => 500000], $tok), 200)["json"];
-    T::eq(strlen($r["name"]), 100, "tên cắt còn 100");
-    T::eq(strlen($r["brand"]), 50, "hãng cắt còn 50");
-    T::eq(strlen($r["location"]), 100, "địa điểm cắt còn 100");
+    $before = T::fingerprint();
+    $post = fn($o) => T::req("POST", "/api/products.php", array_merge(["name" => "X", "brand" => "Toyota", "price" => 500000], $o), $tok);
+    T::err($post(["name" => str_repeat("ă", 101)]), 400, "Tên xe tối đa 100");
+    T::err($post(["brand" => str_repeat("B", 51)]), 400, "Hãng xe tối đa 50");
+    T::eq(T::fingerprint(), $before, "không ghi gì");
 });
 
-T::test("cắt chuỗi không làm hỏng ký tự nhiều byte", function () {
+T::test("đếm độ dài theo ký tự, không theo byte", function () {
     T::seed();
     $tok = T::login();
     $r = T::code(T::req("POST", "/api/products.php",
-        ["name" => str_repeat("ă", 120), "price" => 500000], $tok), 200)["json"];
-    T::eq(mb_strlen($r["name"]), 100, "đếm theo ký tự, không theo byte");
-    T::truthy(mb_check_encoding($r["name"], "UTF-8"), "chuỗi sau khi cắt vẫn là UTF-8 hợp lệ");
+        ["name" => str_repeat("ă", 100), "brand" => "Toyota", "price" => 500000], $tok), 200)["json"];
+    T::eq(mb_strlen($r["name"]), 100, "100 ký tự có dấu vẫn hợp lệ");
 });
 
 T::group("T. Khóa dòng (ngăn đặt trùng & xóa hết admin)");
@@ -190,6 +188,11 @@ T::test("gửi song song lệnh xóa admin: không bao giờ xóa hết sạch",
 
 T::group("U. Đồng bộ hằng số giữa PHP / SQL / JS");
 
+/** thay mỗi ký tự UTF-8 bằng 1 byte để strlen() đếm theo ký tự */
+function utf8_decode_safe($s) {
+    return preg_replace('/./su', "x", $s);
+}
+
 /** đọc một mảng chuỗi trong file PHP: const TEN = ["a", "b"]; */
 function php_const_list($file, $name) {
     $src = file_get_contents($file);
@@ -214,6 +217,34 @@ function js_object_keys($file, $name) {
     preg_match_all('/"((?:[^"\\\\]|\\\\.)*)"\s*:/', $m[1], $v);
     return $v[1];
 }
+
+T::test("3 thành phố phục vụ khớp nhau giữa PHP, trang khách, trang admin và file dữ liệu", function () {
+    $src = file_get_contents(T::$root . "/api/_helpers.php");
+    preg_match('/const\s+SERVICE_CITIES\s*=\s*\[(.*?)\];/s', $src, $m);
+    preg_match_all('/"([^"]+)"\s*=>\s*"([^"]+)"/', $m[1] ?? "", $v);
+    $php = array_combine($v[1], $v[2]);
+    T::eq(array_keys($php), ["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"], "chỉ 3 thành phố");
+    preg_match('/const\s+ADDRESS_CITIES\s*=\s*\{(.*?)\};/s', file_get_contents(T::$root . "/js/app.js"), $m);
+    preg_match_all('/"([^"]+)"\s*:\s*"([^"]+)"/', $m[1] ?? "", $v);
+    T::eq(array_combine($v[1], $v[2]), $php, "ADDRESS_CITIES trong js/app.js");
+    preg_match('/<select id="carLocation">(.*?)<\/select>/s', file_get_contents(T::$root . "/admin.html"), $m);
+    preg_match_all('/value="([^"]+)"/', $m[1] ?? "", $v);
+    T::eq($v[1], array_keys($php), "ô Địa điểm trong form xe");
+    foreach ($php as $city => $file) {
+        $d = json_decode((string)file_get_contents(T::$root . "/js/addr/$file.json"), true);
+        T::eq($d["city"] ?? null, $city, "$file.json");
+        $longest = 0;
+        foreach ($d["districts"] as $q) {
+            T::truthy($q["wards"] && $q["streets"], "$city / {$q["name"]} phải có phường và phố");
+            $names = array_merge([$q["name"]], $q["wards"], $q["streets"]);
+            T::truthy(!preg_grep('/,/', $names), "$city / {$q["name"]}: tên không được chứa dấu phẩy (dùng để tách địa chỉ)");
+            T::eq(count(array_unique($q["wards"])), count($q["wards"]), "$city / {$q["name"]}: trùng phường");
+            $len = fn($list) => max(array_map(fn($x) => strlen(utf8_decode_safe($x)), $list));
+            $longest = max($longest, strlen(utf8_decode_safe($q["name"])) + $len($q["wards"]) + $len($q["streets"]));
+        }
+        T::truthy($longest + 100 + 8 + 20 <= 255, "$city: địa chỉ dài nhất phải vừa cột VARCHAR(255)");
+    }
+});
 
 T::test("hằng số PHP khớp ENUM trong schema.sql", function () {
     $h = T::$root . "/api/_helpers.php";

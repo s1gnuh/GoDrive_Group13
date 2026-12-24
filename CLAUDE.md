@@ -24,6 +24,9 @@ mysql -u root < database/schema.sql   # or phpMyAdmin > Import — DROPs and rec
 # Existing DB: import only the missing upgrades instead, before deploying the code that needs them
 #   database/migrate_customer_login.sql    (customers.password_hash)
 #   database/migrate_customer_address.sql  (customers.address, bookings.delivery_address)
+#   database/migrate_booking_handover.sql  (bookings.handed_over_at, bookings.returned_at)
+#   database/migrate_login_attempts.sql    (login_attempts; the site still works without it)
+#   database/them_42_xe.sql                (optional: 42 sample cars with Wikimedia photos)
 php database/migrate_json.php         # loads the sample data from data/*.json into MySQL (CLI only, re-runnable)
 
 # Run the end-to-end test suite (needs MySQL running; CLI only)
@@ -47,7 +50,7 @@ below does **not** run in CI, so run it locally before committing backend change
 
 ## Tests
 
-`tests/` is a self-contained end-to-end suite (~131 cases in 23 groups, A–W) written on a hand-rolled
+`tests/` is a self-contained end-to-end suite (~175 cases in 30 groups, A–ZD) written on a hand-rolled
 harness — no PHPUnit, no Composer. It makes real HTTP requests against a real server and then checks
 the database directly. `tests/README.md` has the per-group table; read it before adding cases.
 
@@ -72,9 +75,8 @@ Things to know before editing tests:
   `T::fingerprint()` snapshots all data to assert a rejected request wrote nothing; `T::conn()` opens
   a second connection to hold a row lock.
 - Some cases deliberately pin **current** behaviour, not ideal behaviour, and say so with
-  `HIỆN TRẠNG` in the name (a deleted admin's token still works until it expires; changing a password
-  doesn't revoke tokens; an over-long username is truncated instead of rejected; no booking status
-  transition is forbidden). If you change one of those behaviours, update the case too.
+  `HIỆN TRẠNG` in the name (sign-up does not confirm the email; before hand-over any booking status
+  transition is allowed while the slot is free). If you change one of those behaviours, update the case too.
 - `php -S` is single-threaded, so the "send in parallel" cases only prove the end state is correct.
   Row locking itself is proved by the two cases that hold a lock on a second connection and watch the
   other side block.
@@ -89,9 +91,9 @@ Five endpoint files, each dispatching on `method()` + `?action=` (no router, no 
 | File | Covers |
 |---|---|
 | `api/login.php` | sign-in, `me`, change-password, admin CRUD |
-| `api/auth.php` | **customer** register / login / `me` / `?action=address` (email + password, no email confirmation) |
+| `api/auth.php` | **customer** register / login / `me` / `change-password` / `?action=address` (email + password, no email confirmation) |
 | `api/products.php` | cars / fleet |
-| `api/orders.php` | bookings: customer create and `lookup` (own bookings only), admin list, approve/cancel, `mark-rented` |
+| `api/orders.php` | bookings: customer create and `lookup` (own bookings only), admin list, approve/cancel, `mark-rented`, `mark-returned` |
 | `api/users.php` | `?action=payments`, `?action=maintenance`, `?action=reset-password` (temporary customer password), and (no action) customers |
 
 Three shared layers, all pulled in by one `require_once __DIR__ . "/_helpers.php"`:
@@ -118,7 +120,7 @@ Three shared layers, all pulled in by one `require_once __DIR__ . "/_helpers.php
   bookings without one), stamps `approved_at`, creates (or reuses a pending/paid) row in `payments`, and
   adds the booking total to `customers.total_spent`. Cancelling a confirmed booking reverses all of
   it: pending payments are deleted, paid ones become `refunded`, the total is subtracted, and a
-  `rented` car goes back to `available`. All of this runs inside one `db_tx` with
+  cancelled booking never touches the car (it must be returned first). All of this runs inside one `db_tx` with
   `SELECT … FOR UPDATE` on the booking.
 - **Admin and customer tokens share one signing key**; the `role` claim is what separates them, so every
   endpoint must go through `require_auth()` or `require_customer()`. Booking requires a customer token
@@ -126,8 +128,31 @@ Three shared layers, all pulled in by one `require_once __DIR__ . "/_helpers.php
 - **Delivery address lives in two places on purpose:** `bookings.delivery_address` is a snapshot,
   `customers.address` is the pre-fill for the next booking. Creating a booking writes both in one
   transaction; editing the account address never touches existing bookings.
+- **Addresses are picked, not typed.** `js/addr/{hn,hcm,dn}.json` (districts → wards + streets, 2019
+  boundaries, MIT) is the single source for both the dropdowns in `js/app.js` and `require_address()`.
+  The parts are stored as one string, `detail, street, ward, district, city`, and `parseAddress()` splits
+  it back — so names in those files must never contain a comma. A car is delivered only within its own
+  city, and `bookings.location` always comes from the car.
+- **`customers.total_bookings` excludes cancelled bookings**; the PATCH in `orders.php` keeps it in step.
+- **Input is rejected, never silently fixed:** use `clean_text()` (too long → error) and `require_int()`
+  (blank / text / decimals → error) instead of `clean_str()` / `(int)` for user input, and show the error
+  under the field (`setError`), not only as a toast.
 - **The payment QR codes are fake on purpose** (`fakeQrSvg` in `js/app.js`): never put a real account,
   link or scannable payload in them, and keep the disclaimer line under them.
+- **`cars.status` follows who has the car.** `bookings.handed_over_at` set with `returned_at` NULL means
+  that booking has the car; only returning it frees the car (`mark-returned`, or an admin setting the car to
+  `available`). A handed-over booking can no longer be cancelled. A car with a customer cannot be handed over again or enter maintenance, and ending one
+  maintenance job frees the car only when no other job on it is `in_progress`. The JS re-reads cars after
+  each of these instead of guessing.
+- **One function decides whether a car is free:** `car_busy_reason()` in `_models.php`, used by booking,
+  approval, and the date search (`GET products.php?startDate&endDate` adds `bookable`). Never test
+  `cars.status` directly for bookability: a rented car is bookable after its return date. Bookings are
+  `[start, end)`, maintenance includes its last day.
+- **Tokens carry `password_stamp()`** and `require_account()` re-reads the account each request, so deleting
+  an account or changing its password ends its sessions; change-password returns a fresh token.
+- **`customers.total_spent` counts confirmed bookings that are not refunded** — see `booking_spent_counted()`.
+- **A payment of a cancelled booking can only be `refunded`**, and `payments_visible()` never hides one that
+  was paid.
 - **Double-booking and double-delete are prevented by row locks**, not by checks alone: booking
   creation locks the car row (`FOR UPDATE`) before the date-overlap query; admin deletion locks the
   admins table to keep at least one account.
@@ -165,6 +190,8 @@ Three shared layers, all pulled in by one `require_once __DIR__ . "/_helpers.php
 | Payment methods | `PAYMENT_METHODS` in `api/_helpers.php` · `payments.method` ENUM in `database/schema.sql` · `PAY_METHODS` + `METHOD_EN` in `js/admin.js` · `PAY_METHOD_EN` in `js/app.js` |
 | Membership tiers / thresholds | `CUSTOMER_TIERS` in `api/_helpers.php` · `TIERS` in `js/app.js` · tier list in `js/admin.js` (~line 1454) |
 | Car types, statuses, colours | `CAR_TYPES` / `CAR_STATUSES` / `CAR_COLORS` in `api/_helpers.php` · the matching ENUMs in `database/schema.sql` |
+| Input rules (email, phone, name, password, lengths) | `api/_helpers.php` (`valid_*`, `check_new_password`, `require_int`, `clean_text`) · `EMAIL_RE` / `PHONE_RE` / `*Error()` in `js/app.js` · `EMAIL_RE` / `checkFields()` in `js/admin.js` |
+| Service cities | `SERVICE_CITIES` in `api/_helpers.php` · `ADDRESS_CITIES` in `js/app.js` · `#carLocation` in `admin.html` · file names in `js/addr/` |
 | Booking & payment statuses | `BOOKING_STATUSES` / `PAYMENT_STATUSES` in `api/_helpers.php` · ENUMs in `database/schema.sql` |
 | Blocking `data/`, `database/`, dotfiles and non-`/api` PHP | `.htaccess` (hosting) · `router.php` (local `php -S`) — change both |
 

@@ -49,7 +49,7 @@ Dữ liệu thật trong database `godrive` không bị đụng tới ở bất 
 | `T::eq / same / truthy / code / err` | các phép so sánh; `err` kiểm cả mã HTTP lẫn nội dung lỗi |
 | `T::group / T::test` | khai báo nhóm và ca kiểm thử |
 
-## Những gì được kiểm (131 ca)
+## Những gì được kiểm (175 ca)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -72,18 +72,21 @@ Dữ liệu thật trong database `godrive` không bị đụng tới ở bất 
 | T. Khóa dòng | `FOR UPDATE` thật sự chặn kết nối thứ hai; API đặt xe thật sự chờ khóa; gửi song song đơn/duyệt/xóa admin |
 | U. Đồng bộ hằng số | `api/_helpers.php` ↔ ENUM trong `schema.sql` ↔ `js/admin.js` ↔ `js/app.js`; quy tắc chặn tệp; số phiên bản trong `version.json` / `meta` / `?v=` |
 | V. Tài khoản khách hàng | đăng ký, đăng nhập, tách quyền khách / admin, cấp mật khẩu tạm, mã QR minh họa |
-| W. Địa chỉ giao xe | bắt buộc khi đặt, lưu vào tài khoản khi đặt thành công, khách tự đổi / xóa, đơn cũ giữ địa chỉ riêng |
+| X. Vòng đời xe | giao xe / nhận lại xe, hủy đơn không cướp xe của khách khác, bảo dưỡng không làm sai trạng thái xe |
+| Y–Z. Đơn hủy & mật khẩu khách | giao dịch của đơn hủy chỉ là đã hoàn tiền và không bị mất, khách tự đổi mật khẩu |
+| ZA. Kiểm tra dữ liệu nhập | email, họ tên, số điện thoại, mật khẩu, ngày, xe, bảo dưỡng; quy tắc JS khớp PHP |
+| ZB. Lịch xe & tìm theo ngày | kết quả tìm kiếm luôn khớp với việc đặt được hay không; xe đang thuê, trả sớm, bảo dưỡng |
+| ZC. Đơn và xe | hủy / mở lại đơn, xóa / chuyển xe, hoàn tiền, giới hạn 3 đơn chờ, khách tự hủy |
+| ZD. Phiên & dò mật khẩu | thu hồi phiên khi xóa tài khoản / đổi mật khẩu, khóa 15 phút sau 5 lần sai |
+| W. Địa chỉ giao xe | chỉ 3 thành phố, từng cấp thuộc đúng cấp trên, xe ở đâu giao ở đó, lưu vào tài khoản khi đặt thành công, khách tự đổi / xóa, đơn cũ giữ địa chỉ riêng |
 
 ## Ca kiểm thử ghi "HIỆN TRẠNG"
 
 Vài ca cố tình khẳng định hành vi **hiện tại** chứ không phải hành vi lý tưởng, để nếu sau này
 ai sửa thì biết là mình đang đổi hành vi:
 
-- token của admin **đã bị xóa** vẫn dùng được tới khi hết hạn (7 ngày) ở mọi endpoint trừ `?action=me`;
-- đổi mật khẩu **không** thu hồi token đã cấp trước đó;
-- `POST ?action=admins` với username dài hơn 50 ký tự bị **cắt** còn 50 thay vì bị từ chối;
 - đăng ký **không** xác nhận email: ai đăng ký bằng email của khách cũ chưa có mật khẩu thì xem được đơn cũ của email đó;
-- không có ràng buộc chuyển trạng thái đơn: mọi cặp `pending / confirmed / cancelled` đều được chấp nhận.
+- khi chưa bàn giao xe, mọi cặp chuyển trạng thái `pending / confirmed / cancelled` đều được chấp nhận (miễn còn chỗ và chưa quá ngày).
 
 ## Lưu ý khi đọc kết quả test đua tranh
 

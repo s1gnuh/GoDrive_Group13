@@ -4,16 +4,27 @@
 /** ngày tương lai cách hôm nay $n ngày */
 function d($n) { return date("Y-m-d", strtotime("+$n days")); }
 
-/** đơn hợp lệ, cho phép ghi đè từng trường */
+/** địa chỉ giao xe hợp lệ ở từng thành phố, cho phép ghi đè từng cấp */
+function addr($city = "Hà Nội", array $over = []) {
+    $base = [
+        "Hà Nội" => ["district" => "Quận Hoàn Kiếm", "ward" => "Phường Hàng Bài", "street" => "Hàng Bài"],
+        "TP. Hồ Chí Minh" => ["district" => "Quận 1", "ward" => "Phường Bến Nghé", "street" => "Lê Lợi"],
+        "Đà Nẵng" => ["district" => "Quận Hải Châu", "ward" => "Phường Hải Châu I", "street" => "Bạch Đằng"],
+    ];
+    return array_merge(["city" => $city, "detail" => "Số 12"], $base[$city] ?? $base["Hà Nội"], $over);
+}
+
+/** đơn hợp lệ, cho phép ghi đè từng trường; địa chỉ tự chọn theo thành phố của xe (xem T::seed) */
 function bk(array $over = []) {
+    $cities = [2 => "TP. Hồ Chí Minh", 4 => "Đà Nẵng", 5 => "Đà Nẵng", 6 => "TP. Hồ Chí Minh"];
+    $carId = $over["carId"] ?? 1;
     return array_merge([
         "customerName" => "Nguyễn Văn Kiểm",
         "customerPhone" => "0987654321",
         "carId" => 1,
         "startDate" => d(30),
         "endDate" => d(33),
-        "location" => "Hà Nội",
-        "deliveryAddress" => "12 Lê Lợi, phường Bến Nghé, Quận 1",
+        "deliveryAddress" => addr($cities[(int)$carId] ?? "Hà Nội"),
         "paymentMethod" => "Chuyển khoản",
     ], $over);
 }
@@ -43,9 +54,9 @@ T::test("đặt xe hợp lệ: tính đúng số ngày × giá, chụp lại tê
         "chưa duyệt thì CHƯA cộng tiền");
 });
 
-T::test("bỏ trống địa điểm thì lấy địa điểm của xe", function () {
+T::test("địa điểm luôn lấy theo xe, không tin địa điểm gửi lên", function () {
     T::seed();
-    $r = T::code(book(bk(["location" => "", "carId" => 6])), 200)["json"];
+    $r = T::code(book(bk(["location" => "Sao Hỏa", "carId" => 6])), 200)["json"];
     T::eq($r["location"], "TP. Hồ Chí Minh", "lấy theo xe #6");
 });
 
@@ -95,11 +106,11 @@ T::test("họ tên chỉ chấp nhận chữ cái (kể cả tiếng Việt có 
     T::code(book(bk(["customerName" => "Đặng Thị Hồng Nhung", "startDate" => d(210), "endDate" => d(212)])), 200, "tên tiếng Việt");
 });
 
-T::test("số điện thoại phải là 9-10 chữ số liền nhau", function () {
-    foreach (["012345678901", "0912 345 678", "+84912345678", "abcdefghi", "12345678", "090-123-4567"] as $p) {
+T::test("số điện thoại phải là số di động Việt Nam 10 số", function () {
+    foreach (["012345678901", "0912 345 678", "+84912345678", "abcdefghi", "12345678", "090-123-4567", "912345678", "0123456789", "0212345678", "0000000000"] as $p) {
         T::err(book(bk(["customerPhone" => $p])), 400, "Số điện thoại", "sđt \"$p\"");
     }
-    T::code(book(bk(["customerPhone" => "912345678", "startDate" => d(220), "endDate" => d(222)])), 200, "9 chữ số");
+    T::code(book(bk(["customerPhone" => "0356789012", "startDate" => d(220), "endDate" => d(222)])), 200, "đầu số 03");
 });
 
 T::test("ngày: sai định dạng, quá khứ, trả trước nhận, thuê quá 90 ngày", function () {
@@ -133,7 +144,7 @@ T::test("yêu cầu lỗi không được ghi gì vào database", function () {
     book(bk(["carId" => 2]));
     book(bk(["carId" => 99999]));
     book(bk(["startDate" => d(-5)]));
-    T::req("POST", "/api/products.php", ["name" => "X", "price" => -1]);
+    T::req("POST", "/api/products.php", ["brand" => "Toyota", "name" => "X", "price" => -1]);
     T::eq(T::fingerprint(), $before, "vân tay dữ liệu phải không đổi");
 });
 
@@ -295,17 +306,21 @@ T::test("bàn giao xe: chỉ đơn đã duyệt, và xe chuyển sang đang thu�
     T::err(T::req("PATCH", "/api/orders.php?action=mark-rented&id=102", null, $tok), 400, "đã xác nhận", "đơn đã hủy");
     T::err(T::req("PATCH", "/api/orders.php?action=mark-rented&id=99999", null, $tok), 404, "Không tìm thấy đơn");
     T::err(T::req("PATCH", "/api/orders.php?action=mark-rented&id=103", null), 401, null, "không có token");
+    T::err(T::req("PATCH", "/api/orders.php?action=mark-rented&id=103", null, $tok), 400, "quá ngày trả", "đơn đã hết hạn thuê");
+    T::current(103);
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "available", "trước khi bàn giao");
     T::code(T::req("PATCH", "/api/orders.php?action=mark-rented&id=103", null, $tok), 200, "đơn 103 đã duyệt");
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "rented", "xe #5 chuyển sang đang thuê");
 });
 
-T::test("hủy đơn đã bàn giao thì xe được trả về khả dụng", function () {
+T::test("đơn đã bàn giao: nhận lại xe thì xe mới về khả dụng", function () {
     T::seed();
     $tok = T::login();
+    T::current(103);
     T::code(T::req("PATCH", "/api/orders.php?action=mark-rented&id=103", null, $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "rented");
-    T::code(T::req("PATCH", "/api/orders.php?id=103", ["status" => "cancelled"], $tok), 200);
+    T::err(T::req("PATCH", "/api/orders.php?id=103", ["status" => "cancelled"], $tok), 400, "đang giữ xe");
+    T::code(T::req("PATCH", "/api/orders.php?action=mark-returned&id=103", null, $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 5"), "available", "xe quay lại khả dụng");
 });
 
@@ -315,4 +330,23 @@ T::test("hủy đơn KHÔNG đụng tới xe đang bảo dưỡng", function () 
     T::exec("UPDATE bookings SET car_id = 3 WHERE id = 100");
     T::code(T::req("PATCH", "/api/orders.php?id=100", ["status" => "cancelled"], $tok), 200);
     T::eq(T::val("SELECT status FROM cars WHERE id = 3"), "maintenance", "vẫn đang bảo dưỡng, không bị bật về available");
+});
+
+T::test("số đơn của khách không tính đơn đã hủy", function () {
+    T::seed();
+    $tok = T::login();
+    $id = T::code(book(bk()), 200)["json"]["id"];
+    $count = fn() => (int)T::val("SELECT total_bookings FROM customers WHERE email = 'kiem.thu@example.com'");
+    $set = fn($s) => T::code(T::req("PATCH", "/api/orders.php?id=$id", ["status" => $s], $tok), 200, $s);
+    T::eq($count(), 1, "đặt xong: 1 đơn");
+    $set("confirmed");
+    T::eq($count(), 1, "duyệt không làm đổi số đơn");
+    $set("cancelled");
+    T::eq($count(), 0, "hủy thì trừ đi");
+    $set("cancelled");
+    T::eq($count(), 0, "hủy lần nữa không trừ tiếp");
+    $set("pending");
+    T::eq($count(), 1, "mở lại đơn thì cộng lại");
+    T::eq((int)T::val("SELECT total_spent FROM customers WHERE email = 'kiem.thu@example.com'"), 0, "tiền thuê về 0");
+    T::seed();
 });

@@ -15,17 +15,23 @@ if ($action === "payments") {
         $data = body_json();
 
         $paymentId = db_tx(function () use ($id, $data, $admin) {
-            $p = db_one("SELECT p.*, b.total AS booking_total FROM payments p
+            $p = db_one("SELECT p.*, b.total AS booking_total, b.status AS booking_status,
+                                b.customer_email, b.customer_phone FROM payments p
                          JOIN bookings b ON b.id = p.booking_id
                          WHERE p.id = ? FOR UPDATE", [$id]);
             if (!$p) fail("Không tìm thấy giao dịch", 404);
             $now = date("Y-m-d H:i:s");
+            $countedBefore = booking_spent_counted($p["booking_id"]);
 
             if (array_key_exists("method", $data)) {
                 $p["method"] = require_enum($data["method"], PAYMENT_METHODS, "Hình thức thanh toán");
             }
             if (array_key_exists("status", $data)) {
                 $new = require_enum($data["status"], PAYMENT_STATUSES, "Trạng thái thanh toán");
+                // Đơn không còn hiệu lực thì không thể "đang chờ thu" hay "đã thu"
+                if ($p["booking_status"] !== "confirmed" && $new !== "refunded") {
+                    fail("Đơn đã hủy thì giao dịch chỉ có thể là đã hoàn tiền");
+                }
                 if ($new === "paid" && $p["status"] !== "paid" && !$p["paid_at"]) $p["paid_at"] = $now;
                 if ($new === "pending") { $p["paid_at"] = null; $p["refunded_at"] = null; }
                 if ($new === "refunded" && !$p["refunded_at"]) $p["refunded_at"] = $now;
@@ -40,12 +46,13 @@ if ($action === "payments") {
                 $p["amount"] = (int)$p["booking_total"];
                 $p["amount_edited"] = 0;
             } elseif (array_key_exists("amount", $data)) {
-                $amount = (int)$data["amount"];
-                if ($amount < 0 || $amount > 100000000000) fail("Số tiền không hợp lệ");
+                // Bỏ trống hoặc không phải số nguyên thì báo lỗi, không tự hiểu thành 0 đồng
+                $amount = require_int($data["amount"], PHP_INT_MIN, PHP_INT_MAX, "Vui lòng nhập số tiền");
+                if ($amount < 0 || $amount > 100000000000) fail("Số tiền phải từ 0 đến 100 tỷ đồng");
                 if ($amount !== (int)$p["amount"]) $p["amount_edited"] = 1;
                 $p["amount"] = $amount;
             }
-            if (array_key_exists("note", $data)) $p["note"] = clean_str($data["note"], 120);
+            if (array_key_exists("note", $data)) $p["note"] = clean_text($data["note"], 120, "Ghi chú");
             if (!$p["method"] && $p["status"] !== "pending") fail("Cần chọn hình thức thanh toán trước");
 
             db_exec("UPDATE payments
@@ -54,11 +61,52 @@ if ($action === "payments") {
                      WHERE id = ?",
                     [$p["method"], $p["status"], $p["paid_at"], $p["refunded_at"], $p["amount"],
                      $p["amount_edited"], $p["note"], $now, (string)($admin["username"] ?? ""), $id]);
+
+            // Hoàn tiền thì khoản thuê không còn tính vào tổng chi tiêu (hạng thành viên); bỏ hoàn tiền thì tính lại
+            $delta = (int)booking_spent_counted($p["booking_id"]) - (int)$countedBefore;
+            if ($delta !== 0 && $p["booking_status"] === "confirmed") {
+                $customer = customer_find($p["customer_email"], $p["customer_phone"]);
+                if ($customer) {
+                    db_exec("UPDATE customers SET total_spent = GREATEST(0, CAST(total_spent AS SIGNED) + ?) WHERE id = ?",
+                        [$delta * (int)$p["booking_total"], $customer["id"]]);
+                }
+            }
             return $id;
         });
         respond(payment_out(payment_find($paymentId)));
     }
     fail("Không hỗ trợ yêu cầu này", 405);
+}
+
+const MAINT_COST_ERROR = "Chi phí phải là số nguyên từ 0 đến 1 tỷ đồng";
+
+// Bắt đầu bảo dưỡng: ẩn xe khỏi trang khách. Xe đang ở chỗ khách thì phải nhận lại trước.
+// Gọi trong transaction.
+function maintenance_start($carId) {
+    if ($carId === null) return;
+    $car = db_one("SELECT * FROM cars WHERE id = ? FOR UPDATE", [$carId]);
+    if (!$car) return;
+    if ($car["status"] === "rented") fail("Xe đang được khách thuê, hãy nhận lại xe trước khi bảo dưỡng");
+    db_exec("UPDATE cars SET status = 'maintenance' WHERE id = ?", [$carId]);
+}
+
+// Một lịch vừa xong / bị xóa / lùi lại: chỉ mở xe khi KHÔNG còn lịch nào khác đang làm trên xe đó
+function maintenance_release($carId) {
+    if ($carId === null) return;
+    db_one("SELECT id FROM cars WHERE id = ? FOR UPDATE", [$carId]);
+    if (db_value("SELECT COUNT(*) FROM maintenance WHERE car_id = ? AND status = 'in_progress'", [$carId])) return;
+    db_exec("UPDATE cars SET status = 'available' WHERE id = ? AND status = 'maintenance'", [$carId]);
+}
+
+// Lên lịch bảo dưỡng trùng ngày khách đã đặt thì báo để chọn ngày khác. Bảo dưỡng chiếm xe tới hết ngày kết thúc.
+// Chỉ áp dụng khi LÊN LỊCH: xe hỏng đột xuất vẫn bấm "Bắt đầu" được.
+function maintenance_check_dates($carId, $start, $end) {
+    if ($carId === null) return;
+    db_one("SELECT id FROM cars WHERE id = ? FOR UPDATE", [$carId]);
+    $bookings = car_schedules($carId)["bookings"][$carId] ?? [];
+    if (bookings_overlap($bookings, $start, date("Y-m-d", strtotime("$end +1 day")))) {
+        fail("Xe có đơn đặt trong khoảng ngày này, hãy chọn ngày khác");
+    }
 }
 
 if ($action === "maintenance") {
@@ -74,27 +122,32 @@ if ($action === "maintenance") {
         $startDate = $data["startDate"] ?? date("Y-m-d");
         $endDate = $data["endDate"] ?? date("Y-m-d");
         if (!valid_date($startDate) || !valid_date($endDate) || $endDate < $startDate) fail("Ngày bảo trì không hợp lệ");
-        $cost = (int)($data["cost"] ?? 0);
-        if ($cost < 0) fail("Chi phí không hợp lệ");
-        $newId = db_insert(
-            "INSERT INTO maintenance (car_id, car_name, type, cost, start_date, end_date, status, note)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            [$carId, $car["name"], clean_str($data["type"] ?? "", 100), $cost, $startDate, $endDate,
-             require_enum($data["status"] ?? "scheduled", MAINT_STATUSES, "Trạng thái"),
-             clean_str($data["note"] ?? "", 500)]
-        );
+        $cost = require_int($data["cost"] ?? 0, 0, 1000000000, MAINT_COST_ERROR);
+        $status = require_enum($data["status"] ?? "scheduled", MAINT_STATUSES, "Trạng thái");
+        $note = clean_text($data["note"] ?? "", 500, "Ghi chú");
+        $type = clean_text($data["type"] ?? "", 100, "Hạng mục");
+        if ($type === "") fail("Vui lòng nhập hạng mục bảo trì");
+        $newId = db_tx(function () use ($type, $note, $carId, $car, $cost, $startDate, $endDate, $status) {
+            if ($status === "in_progress") maintenance_start($carId);
+            if ($status === "scheduled") maintenance_check_dates($carId, $startDate, $endDate);
+            return db_insert(
+                "INSERT INTO maintenance (car_id, car_name, type, cost, start_date, end_date, status, note)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                [$carId, $car["name"], $type, $cost, $startDate, $endDate, $status, $note]
+            );
+        });
         respond(maintenance_out(db_one("SELECT * FROM maintenance WHERE id = ?", [$newId])));
     }
     if ($method === "PATCH") {
         $id = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
         $data = body_json();
         $update = [];   // [tên cột => giá trị mới]
-        if (array_key_exists("type", $data)) $update["type"] = clean_str($data["type"], 100);
-        if (array_key_exists("note", $data)) $update["note"] = clean_str($data["note"], 500);
-        if (array_key_exists("cost", $data)) {
-            $update["cost"] = (int)$data["cost"];
-            if ($update["cost"] < 0) fail("Chi phí không hợp lệ");
+        if (array_key_exists("type", $data)) {
+            $update["type"] = clean_text($data["type"], 100, "Hạng mục");
+            if ($update["type"] === "") fail("Vui lòng nhập hạng mục bảo trì");
         }
+        if (array_key_exists("note", $data)) $update["note"] = clean_text($data["note"], 500, "Ghi chú");
+        if (array_key_exists("cost", $data)) $update["cost"] = require_int($data["cost"], 0, 1000000000, MAINT_COST_ERROR);
         foreach (["startDate" => "start_date", "endDate" => "end_date"] as $key => $col) {
             if (array_key_exists($key, $data)) {
                 if (!valid_date($data[$key])) fail("Ngày bảo trì không hợp lệ");
@@ -108,19 +161,20 @@ if ($action === "maintenance") {
         $row = db_tx(function () use ($id, $update) {
             $item = db_one("SELECT * FROM maintenance WHERE id = ? FOR UPDATE", [$id]);
             if (!$item) fail("Không tìm thấy", 404);
+            // Sửa riêng một đầu ngày thì so với đầu còn lại đang lưu
+            if (($update["end_date"] ?? $item["end_date"]) < ($update["start_date"] ?? $item["start_date"])) fail("Ngày bảo trì không hợp lệ");
+            $old = $item["status"];
+            $new = $update["status"] ?? $old;
+            if ($new === "in_progress" && $old !== "in_progress") maintenance_start($item["car_id"]);
+            if ($new === "scheduled" && ($old !== "scheduled" || isset($update["start_date"]) || isset($update["end_date"]))) {
+                maintenance_check_dates($item["car_id"], $update["start_date"] ?? $item["start_date"], $update["end_date"] ?? $item["end_date"]);
+            }
             if ($update) {
                 $sets = array_map(fn($c) => "$c = ?", array_keys($update));
                 db_exec("UPDATE maintenance SET " . implode(", ", $sets) . " WHERE id = ?",
                     array_merge(array_values($update), [$id]));
             }
-            // Bắt đầu bảo dưỡng -> ẩn xe khỏi trang khách; hoàn tất -> xe sẵn sàng lại
-            $status = $update["status"] ?? "";
-            if ($status === "in_progress" && $item["car_id"] !== null) {
-                db_exec("UPDATE cars SET status = 'maintenance' WHERE id = ?", [$item["car_id"]]);
-            }
-            if ($status === "completed" && $item["car_id"] !== null) {
-                db_exec("UPDATE cars SET status = 'available' WHERE id = ? AND status = 'maintenance'", [$item["car_id"]]);
-            }
+            if ($old === "in_progress" && $new !== "in_progress") maintenance_release($item["car_id"]);
             return db_one("SELECT * FROM maintenance WHERE id = ?", [$id]);
         });
         respond(maintenance_out($row));
@@ -128,8 +182,12 @@ if ($action === "maintenance") {
     if ($method === "DELETE") {
         $id = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
         // Không có lịch này -> 404, giống PATCH và giống xóa xe (tránh báo thành công giả)
-        if (!db_one("SELECT id FROM maintenance WHERE id = ?", [$id])) fail("Không tìm thấy", 404);
-        db_exec("DELETE FROM maintenance WHERE id = ?", [$id]);
+        db_tx(function () use ($id) {
+            $item = db_one("SELECT * FROM maintenance WHERE id = ? FOR UPDATE", [$id]);
+            if (!$item) fail("Không tìm thấy", 404);
+            db_exec("DELETE FROM maintenance WHERE id = ?", [$id]);
+            if ($item["status"] === "in_progress") maintenance_release($item["car_id"]);
+        });
         respond(["success" => true]);
     }
     fail("Không hỗ trợ yêu cầu này", 405);

@@ -65,13 +65,14 @@ T::test("token sai định dạng hoặc sai chữ ký bị từ chối", functi
 });
 
 T::test("token tự ký đúng khóa thì dùng được, hết hạn thì không", function () {
-    $ok = test_sign(["id" => 1, "username" => "admin", "exp" => time() + 600]);
+    $pwd = substr(hash("sha256", T::val("SELECT password_hash FROM admins WHERE id = 1")), 0, 16);
+    $ok = test_sign(["id" => 1, "username" => "admin", "pwd" => $pwd, "exp" => time() + 600]);
     T::code(T::req("GET", "/api/orders.php", null, $ok), 200, "token hợp lệ tự ký");
-    $expired = test_sign(["id" => 1, "username" => "admin", "exp" => time() - 1]);
+    $expired = test_sign(["id" => 1, "username" => "admin", "pwd" => $pwd, "exp" => time() - 1]);
     T::err(T::req("GET", "/api/orders.php", null, $expired), 401, "không hợp lệ", "token đã hết hạn");
-    $noExp = test_sign(["id" => 1, "username" => "admin"]);
+    $noExp = test_sign(["id" => 1, "username" => "admin", "pwd" => $pwd]);
     T::err(T::req("GET", "/api/orders.php", null, $noExp), 401, "không hợp lệ", "token thiếu exp");
-    $wrongKey = test_sign(["id" => 1, "username" => "admin", "exp" => time() + 600], "khoa-khac-hoan-toan");
+    $wrongKey = test_sign(["id" => 1, "username" => "admin", "pwd" => $pwd, "exp" => time() + 600], "khoa-khac-hoan-toan");
     T::err(T::req("GET", "/api/orders.php", null, $wrongKey), 401, "không hợp lệ", "token ký bằng khóa khác");
 });
 
@@ -83,20 +84,23 @@ T::test("header Authorization: chấp nhận 'bearer' thường, từ chối d�
     T::err(T::req("GET", "/api/orders.php", null, null, ["Authorization: $tok"]), 401, "Chưa đăng nhập", "thiếu tiền tố");
 });
 
-T::test("HIỆN TRẠNG: token của admin đã bị xóa vẫn còn hiệu lực", function () {
+T::test("admin đã bị xóa thì token hết dùng được ngay", function () {
     T::seed();
     $admin = T::login();
-    $new = T::req("POST", "/api/login.php?action=admins", [
-        "name" => "Tam Thoi", "username" => "tam.thoi", "password" => "matkhau123"], $admin);
-    T::code($new, 200, "tạo admin tạm");
+    $new = T::code(T::req("POST", "/api/login.php?action=admins", [
+        "name" => "Tam Thoi", "username" => "tam.thoi", "password" => "matkhau123"], $admin), 200, "tạo admin tạm");
     $tok2 = T::login("tam.thoi", "matkhau123");
-    T::truthy($tok2, "admin mới đăng nhập được");
+    T::code(T::req("GET", "/api/orders.php", null, $tok2), 200, "admin mới dùng được");
     T::code(T::req("DELETE", "/api/login.php?action=admins&id=" . $new["json"]["id"], null, $admin), 200, "xóa admin mới");
-
-    // require_auth() chỉ kiểm tra chữ ký, không đối chiếu admin còn tồn tại hay không
-    T::code(T::req("GET", "/api/orders.php", null, $tok2), 200,
-            "token của admin đã xóa vẫn gọi được API (hành vi hiện tại)");
-    T::err(T::req("GET", "/api/login.php?action=me", null, $tok2), 404, "Không tìm thấy",
-           "chỉ riêng ?action=me phát hiện ra");
+    foreach (["/api/orders.php", "/api/users.php", "/api/login.php?action=me"] as $u) {
+        T::err(T::req("GET", $u, null, $tok2), 401, "không tồn tại", $u);
+    }
+    T::err(T::req("POST", "/api/login.php?action=admins", ["name" => "Cửa Sau", "username" => "cuasau", "password" => "matkhau123"], $tok2),
+        401, "không tồn tại", "không tạo được admin mới");
     T::seed();
+});
+
+T::test("token thiếu dấu mật khẩu (cấp từ bản cũ) phải đăng nhập lại", function () {
+    $old = test_sign(["id" => 1, "username" => "admin", "exp" => time() + 600]);
+    T::err(T::req("GET", "/api/orders.php", null, $old), 401, "hết hạn");
 });
